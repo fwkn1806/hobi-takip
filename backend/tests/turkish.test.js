@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyCards, collectTurkish, linkSeries, parseLastChapter, parseListing } from '../new-chapters/turkish.js';
+import { applyCards, collectTurkish, linkSeries, parseChapters, parseLastChapter, parseListing } from '../new-chapters/turkish.js';
 
 const card = (slug, title, count) => `<a href="/${slug}" class="series-card">
   <h3 class="series-card-title">${title}</h3> <p><span class="stat">4.8</span> ${count ? `<span>${count} bölüm</span>` : ''}</p></a>`;
@@ -21,7 +21,7 @@ test('son bölümün numarası okunur', () => {
 
 test('değişen seri yenilenir, aynı kalan korunur', () => {
   const list = { a: ['A', 5, 5, 1], b: ['B', 7, 9, 1] };
-  assert.equal(applyCards(list, [{ slug: 'a', title: 'A', count: 6 }, { slug: 'b', title: 'B', count: 7 }], 2), 1);
+  assert.deepEqual(applyCards(list, [{ slug: 'a', title: 'A', count: 6 }, { slug: 'b', title: 'B', count: 7 }], 2), ['a']);
   assert.deepEqual(list, { a: ['A', 6, null, 2], b: ['B', 7, 9, 1] });
 });
 
@@ -52,4 +52,32 @@ test('ilk seferde bütün liste, sonra yalnızca değişiklik olan sayfalar okun
   assert.deepEqual(asked, ['tur?sira=updated&sayfa=1']);
   assert.deepEqual(second.list, first.list);
   await assert.rejects(collectTurkish(first, series, async () => '<p>değişti</p>', async () => {}, 3), /okunamadı/);
+});
+
+const row = (n, day) => `<div data-chapter-number="${n}" data-chapter-number-label="${n}"><a></a><span class="chapter-date">${day}</span></div>`;
+
+test('seri sayfasındaki bölümler günleriyle okunur', () => {
+  assert.deepEqual(parseChapters(row('86.000', '28 Aralık 2026') + row('85.500', '3 Şubat 2026') + row('1.000', 'dün')), [
+    { n: 86, day: '2026-12-28' }, { n: 85.5, day: '2026-02-03' }, { n: 1, day: null },
+  ]);
+  assert.deepEqual(parseChapters('<p></p>'), []);
+});
+
+test('güncellenen serinin yeni bölümleri bulunur, liste ilk kez dolarken son günlere bakılır', async () => {
+  const now = Date.parse('2026-12-28T18:00:00Z');
+  const last = (slug, n) => `<a href="/${slug}/bolum-${n}" title="Son bölüm">`;
+  const pages = { a: row(6, '28 Aralık 2026') + row(5, '21 Aralık 2026') + last('a', 6), b: row(7, '26 Aralık 2026') + row(6, '19 Aralık 2026') + last('b', 7), c: row(9, '2 Aralık 2026') + last('c', 9) };
+  const asked = [];
+  const site = (cards) => async (url) => {
+    if (url.includes('sayfa=1')) return cards;
+    if (url.includes('sayfa=')) return null;
+    asked.push(url.split('/').at(-1));
+    return pages[asked.at(-1)];
+  };
+  const old = { full: true, list: { a: ['Alfa', 5, 4, 1], b: ['Beta', 7, 7, 1], c: ['Gama', 9, 9, 1] } };
+  const one = await collectTurkish(old, [], site(card('a', 'Alfa', 6) + card('b', 'Beta', 7) + card('c', 'Gama', 9)), async () => {}, now);
+  assert.deepEqual([asked, one.news], [['a'], [{ slug: 'a', from: 4, chapter: 6, at: now }]]);
+
+  const two = await collectTurkish(old, [], site(card('a', 'Alfa', 6) + card('b', 'Beta', 7) + card('c', 'Gama', 9)), async () => {}, now, true);
+  assert.deepEqual(two.news, [{ slug: 'a', from: 5, chapter: 6, at: now }, { slug: 'b', from: 6, chapter: 7, at: Date.parse('2026-12-26T09:00:00Z') }]);
 });

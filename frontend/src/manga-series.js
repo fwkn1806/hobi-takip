@@ -3,6 +3,7 @@ import { chapterField } from './chapter-field.js';
 import { coverImg } from './cover.js';
 import { isFree, setFree } from './latest.js';
 import { KINDS, TYPES } from './model.js';
+import { loadSummaries, translateLink } from './summaries.js';
 import { turkishOf, turkishReady, turkishShort, turkishSource } from './turkish.js';
 import { catalogFields, chaptersOf, findMine, getSeries, plainText, PUBLISHING, tagLabels } from './catalog.js';
 
@@ -26,6 +27,19 @@ export function seriesCard(series, items, open) {
     h('strong', {}, series.title),
     h('span', { class: 'cover-meta' }, [KINDS[series.type], chapters && `${fmt.format(chapters)}\u00a0bölüm`].filter(Boolean).join(', ')),
     turkish && h('span', { class: 'cover-meta tr' }, turkishShort(turkish))));
+}
+
+/** Konusu: varsa kısa Türkçe özet, altında İngilizce tanıtım. Özeti olmayan seride tanıtım Google Çeviri'de açılabilir. */
+function synopsis(s) {
+  const el = h('div', { class: 'synopsis' });
+  const text = plainText(s.description);
+  loadSummaries().then((all) => {
+    const summary = Object.hasOwn(all, s.id) ? all[s.id] : null;
+    const link = text && h('a', { class: 'translate', href: translateLink(text), target: '_blank', rel: 'noopener' }, "Türkçesini Google Çeviri'de oku");
+    const english = text && h('details', {}, h('summary', {}, summary ? 'Uzun tanıtımı (İngilizce)' : 'Konusu (İngilizce)'), h('p', { lang: 'en' }, text), summary && link);
+    el.replaceChildren(...[summary && h('p', { class: 'summary' }, summary), english, !summary && link].filter(Boolean));
+  });
+  return el;
 }
 
 /** Seri penceresi. nav: { items(), actions, browse(tag) } */
@@ -67,7 +81,6 @@ export function openSeries(series, nav) {
   function draw(s) {
     const chapters = chaptersOf(s);
     const turkish = turkishOf(s);
-    const text = plainText(s.description);
     body.replaceChildren(
       h('div', { class: 'series-cover' }, coverOf(s, 260)),
       h('div', { class: 'series-head' },
@@ -77,9 +90,9 @@ export function openSeries(series, nav) {
         turkish?.found.map((f) => h('p', { class: 'series-tr-source' }, turkishSource(f))),
         s.authors?.length ? h('p', { class: 'series-by' }, catalogFields(s).creator) : null),
       h('div', { class: 'series-text' },
+        synopsis(s),
         choices(s),
         h('div', { class: 'series-tags' }, tagLabels(s).map(([tag, label]) => h('button', { type: 'button', onclick: () => { dialog.close(); nav.browse(tag); } }, label))),
-        text && h('details', {}, h('summary', {}, 'Konusu (İngilizce)'), h('p', { lang: 'en' }, text)),
         h('p', { class: 'credit' }, h('a', { href: `https://mangabaka.org/${Number(s.id)}`, target: '_blank', rel: 'noopener' }, 'MangaBaka sayfasını aç'))));
   }
 

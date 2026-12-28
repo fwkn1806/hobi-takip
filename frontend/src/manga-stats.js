@@ -45,6 +45,17 @@ export function timeAgo(at, now = Date.now()) {
   return `${Math.floor(minutes / 1440)} gün önce`;
 }
 
+/** Aynı serinin aynı gün iki sitede çıkan bölümünü tek satıra indirir: ilerideki kalır, eşitse insan çevirisi. */
+export function oneRowPerSeries(events) {
+  const best = new Map();
+  for (const e of events) {
+    const key = `${e.id} ${new Date(e.at).toDateString()}`;
+    const other = best.get(key);
+    if (!other || e.chapter > other.chapter || (e.chapter === other.chapter && other.ai && !e.ai)) best.set(key, e);
+  }
+  return events.filter((e) => best.get(`${e.id} ${new Date(e.at).toDateString()}`) === e);
+}
+
 /** Olayları yerel güne göre toplar: [['Bugün', [...]], ['Dün', [...]], ['26 Aralık', [...]]] */
 export function byDay(events, now = new Date()) {
   const start = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();

@@ -42,3 +42,14 @@ test('önce eşleşen ve murim seriler okunur, sonra yalnızca güncellenenler',
   assert.deepEqual([second.list.hua[2], second.waiting, second.problem], [192, ['hua'], 'HTTP 403']);
   await assert.rejects(collectWebtoonHatti(second, catalog, async () => null, async () => {}, 3), /okunamadı/);
 });
+
+test('güncellenen seri öne geçer ve yeni bölümü bildirilir, toptan yüklenen seri bildirilmez', async () => {
+  const now = Date.parse('2026-12-28T18:00:00Z');
+  const row = (n, day) => `<div data-chapter-number="${n}"><span class="chapter-date">${day} Aralık 2026</span></div>`;
+  const series = [entry('nano', 'Nano Machine', '1'), entry('ask', 'Aşk', '2'), entry('yeni', 'Yepyeni', '2')];
+  const { get, asked } = site(series, { nano: page('nano', '340') + row(340, 20), ask: page('ask', '9') + row(9, 28) + row(8, 21), yeni: page('yeni', '2') + row(2, 28) + row(1, 28) });
+  const old = { list: { nano: ['Nano Machine', 0, null, '1', [], 0], ask: ['Aşk', 0, 8, '1', [], 0] }, waiting: ['nano'] };
+  const r = await collectWebtoonHatti(old, [{ id: 145, title: 'Nano Machine' }], get, async () => {}, now);
+  assert.deepEqual(asked, ['ask', 'yeni', 'nano']);
+  assert.deepEqual(r.news, [{ slug: 'ask', from: 8, chapter: 9, at: now }]);
+});

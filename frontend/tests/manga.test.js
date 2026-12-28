@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byRecent, mangaStats, rankOf, RANKS } from '../src/manga-stats.js';
+import { byRecent, mangaStats, oneRowPerSeries, rankOf, RANKS } from '../src/manga-stats.js';
 import { titleKey } from '../src/titles.js';
 
 test('okunan bölümler durumuna göre sayılır', () => {
@@ -34,4 +34,11 @@ test('aynı serinin farklı yazılışları eşleşir', () => {
   assert.notEqual(titleKey('Gosu'), titleKey('Gosu 2'));
   assert.equal(titleKey('The Devil’s Heir'), titleKey("Devil's Heir"));
   assert.equal(titleKey('The A'), 'thea');
+});
+
+test('aynı gün iki sitede çıkan bölüm tek satır olur, insan çevirisi öndedir', () => {
+  const at = new Date(2026, 11, 28, 15).getTime();
+  const e = (id, site, chapter, more) => ({ id, site, chapter, at, ...more });
+  const events = [e(1, 'W', 9, { ai: true }), e(1, 'O', 9), e(2, 'O', 5), e(2, 'W', 6, { ai: true }), e(1, 'O', 8, { at: at - 864e5 })];
+  assert.deepEqual(oneRowPerSeries(events).map((x) => [x.id, x.site, x.chapter]), [[1, 'O', 9], [2, 'W', 6], [1, 'O', 8]]);
 });

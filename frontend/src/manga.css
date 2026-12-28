@@ -75,6 +75,10 @@ body.is-manga { color-scheme: dark; background: #0e1626; }
 .parts { display: grid; gap: 56px; grid-template-columns: minmax(0, 1fr); }
 .parts section { margin: 0; }
 .parts > .chips { margin-bottom: -22px; }
+.feeds { display: inline-flex; justify-self: start; max-width: 100%; margin-bottom: -34px; padding: 4px; border: 1px solid rgb(227 190 116 / .45); border-radius: 6px; background: rgb(8 13 26 / .45); }
+.feeds button { min-height: 44px; padding: 2px 18px; border: 0; border-radius: 3px; background: none; font: 400 1.4rem/1.2 var(--brush); color: #d5dcec; transition: transform .14s var(--ease-out); }
+.feeds button:active { transform: scale(.97); }
+.feeds button[aria-pressed=true] { background: var(--cinnabar); color: #fff6e2; }
 .manga h2 { font-size: 2.3rem; line-height: 1.15; margin-bottom: 22px; }
 
 /* Parşömenler: ince dokuma ipek, kâğıtla arasında altın bir çizgi ve koyu lake çubuklar */
@@ -245,6 +249,9 @@ dialog.manga::backdrop { background: rgb(5 9 20 / .7); }
 .series-facts { font-weight: 600; } .series-by { margin-top: -8px; color: #d5dcec; }
 .series-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .series-tags button { min-height: 34px; padding: 0 10px; border: 1px solid rgb(243 231 201 / .32); border-radius: 4px; background: none; font-size: .9rem; }
+.synopsis { display: grid; gap: 6px; justify-items: start; margin-bottom: 6px; }
+.synopsis .summary { max-width: 62ch; font-size: 1.05rem; line-height: 1.6; }
+.synopsis .translate { display: inline-block; padding: 4px 0; color: inherit; text-underline-offset: 3px; }
 .series-text details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 .series-text details p { max-height: 220px; overflow: auto; overscroll-behavior: contain; white-space: pre-line; color: #d5dcec; }
 .series-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 6px; }

@@ -16,17 +16,20 @@ Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Ka
 
 ## Manga sayfası
 
-- **Keşfet** (`manga-discover.js`): yeni bölümler. Toplayıcı, en popüler devam eden 1000 manhwa/manhua ve 400 manganın bölüm sayısına bakar; artanları `data/new-chapters.json` dosyasına yazar. Önceki sayıları yayındaki siteden okur, bu yüzden veritabanı ya da anahtar istemez. Liste son 14 günü tutar.
+- **Keşfet** (`manga-discover.js`): yeni bölümler, Türkçe ve orijinal olarak iki liste. Türkçe liste çeviri sitelerine eklenen bölümleri gösterir (`data/new-chapters-tr.json`, son 7 gün); siteler yalnızca gün verdiği için saat yazmaz. Orijinal liste için toplayıcı, en popüler devam eden 1000 manhwa/manhua ve 400 manganın bölüm sayısına bakar; artanları `data/new-chapters.json` dosyasına yazar. Önceki sayıları yayındaki siteden okur, bu yüzden veritabanı ya da anahtar istemez. Bu liste son 14 günü tutar.
 - **Serilerim** (`manga-mine.js`): kendi listen. Kayıt penceresi `manga-form.js`, bölüm sayacı `chapter-field.js` içindedir. Okuduğun bölüm serinin çıkan son bölümünü geçemez (`latest.js`): son bölüm, katalog ve Türkçe kaynaklardan ileride olandır. En çok 5 bölüm fazlası "yeni çıktı" denerek kaydedilir; katalog geride kalırsa sınır o seri için kapatılabilir (tercih yalnızca o cihazda saklanır).
 - **Seriler** (`manga-catalog.js`): bütün katalog, tarayıcıdan doğrudan okunur (`catalog.js`). Süzgeçteki etiketler ve Türkçeleri `manga-tags.js` içindedir.
+- **Özetler** (`summaries.json`, katalog numarası → özet): murim etiketli bütün serilerin ve en popüler manhwa/manhuaların kısa Türkçe özetleri. Bu site için yazıldı; MangaBaka tanıtım metinlerinin kopyalanmasına ve toplu saklanmasına izin vermediği için onların çevirisi buraya konmaz. Özeti olmayan seride İngilizce tanıtım ve onu Google Çeviri'de açan bir bağlantı görünür.
 - **Kapaklar** (`cover.js`): kayıtta küçük boyun adresi durur; ekranda kaplayacağı yere yeten boy (240-1280 piksel) kataloğun sunucusundan yüklenir.
 
 Türkçe çevirilerin kaçıncı bölümde olduğu iki siteden gelir. Her birinin kendi dosyası vardır, biri okunamazsa eski bilgisi kalır ve diğeri etkilenmez:
 
-- **Okutoon** (`backend/new-chapters/turkish.js`): "son güncellenenler" listesi değişiklik olmayan sayfaya kadar okunur, izlenen serilerin son bölüm numarası için her seferinde en çok 30 seri sayfası açılır.
-- **Webtoon Hattı**, webtoonhatti.com.tr (`backend/new-chapters/webtoonhatti.js`): seri listesi sitenin herkese açık WordPress listesinden, son bölüm ve diğer adlar seri sayfasından okunur. Her seferinde en çok 150 sayfa açılır; önce izlenen seriler, sonra murim, sonra diğerleri. webtoonhatti.club botlara kapalı olduğu için okunmaz.
+- **Okutoon** (`backend/new-chapters/turkish.js`): "son güncellenenler" listesi değişiklik olmayan sayfaya kadar okunur, yeni bölümün numarası ve günü seri sayfasından okunur. Her seferinde yeni güncellenen en çok 130, sıra bekleyen en çok 30 seri sayfası açılır.
+- **Webtoon Hattı**, webtoonhatti.com.tr (`backend/new-chapters/webtoonhatti.js`): seri listesi sitenin herkese açık WordPress listesinden, son bölüm ve diğer adlar seri sayfasından okunur. Her seferinde en çok 150 sayfa açılır; önce yeni güncellenenler, sonra izlenen seriler, murim ve diğerleri. Aynı gün toptan yüklenen eski bölümler yeni sayılmaz. webtoonhatti.club botlara kapalı olduğu için okunmaz.
 
-Sitelerden yalnızca ad, bölüm sayısı ve çevirinin yapay zekâyla yapılıp yapılmadığı alınır. Seriler adlarına göre eşleşir (`frontend/src/titles.js`), ekranda ileride olan kaynağın sayısı görünür. Yeni bir kaynak eklemeden önce robots.txt dosyasına ve kullanım koşullarına bak; Gölge Bahçesi örneğin otomatik taramayı yasaklıyor.
+Yeni Türkçe bölümü çıkan ama izlenmeyen seriler katalogda adlarıyla aranır (her seferinde en çok 120 arama); adı tam tutmayan listeye girmez.
+
+Sitelerden yalnızca ad, bölüm sayısı, bölümün eklendiği gün ve çevirinin yapay zekâyla yapılıp yapılmadığı alınır. Seriler adlarına göre eşleşir (`frontend/src/titles.js`), ekranda ileride olan kaynağın sayısı görünür. Yeni bir kaynak eklemeden önce robots.txt dosyasına ve kullanım koşullarına bak; Gölge Bahçesi örneğin otomatik taramayı yasaklıyor.
 
 Seri bilgileri, kapaklar ve bölüm sayıları [MangaBaka](https://mangabaka.org) ve kaynaklarından (AniList, MyAnimeList, MangaUpdates) gelir. MangaBaka verisi [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) lisanslıdır: ticari olmayan kullanım, kaynak belirtilerek. Dakikada en fazla 30 arama yapılabilir.
 
