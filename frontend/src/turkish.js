@@ -63,5 +63,6 @@ export const turkishSource = (f) => `${f.name}: ${fmt.format(f.chapter)}${f.exac
 export function turkishFor(t, progress) {
   if (!t.exact) return `Türkçesi ${fmt.format(t.chapter)} bölüm`;
   const left = Math.floor(t.chapter - (progress ?? 0));
-  return left > 0 ? `Türkçesi ${fmt.format(t.chapter)}. bölümde, ${fmt.format(left)}\u00a0bölüm seni bekliyor` : `Türkçesi ${fmt.format(t.chapter)}. bölümde, çeviriye yetiştin`;
+  const rest = left > 0 ? `${fmt.format(left)}\u00a0bölüm seni bekliyor` : left < 0 ? 'sen daha ileridesin' : 'çeviriye yetiştin';
+  return `Türkçesi ${fmt.format(t.chapter)}. bölümde, ${rest}`;
 }

@@ -1,11 +1,13 @@
 import './style.css';
-import { h } from './dom.js';
+import { h, showDialog } from './dom.js';
 import { TYPES, STATUSES, normalizeItem, filterItems, today } from './model.js';
 import { computeStats, finishedYears } from './stats.js';
 import { timelineChart, genreChart, hideTip } from './charts.js';
 import { createStore } from './store.js';
 import { createHome } from './home.js';
 import { createManga, TABS } from './manga.js';
+import { openMangaForm } from './manga-form.js';
+import { lastChapter } from './latest.js';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -40,8 +42,23 @@ const save = (items) => store.save(items).then((result) => {
 }).catch(fail);
 
 /* ---------- Kayıt formu ---------- */
-function openForm(item) {
-  const typeKey = item?.type ?? (state.type === 'all' ? 'kitap' : state.type);
+const mangaForm = {
+  save(item, isNew) {
+    // Kaydın ekranda hemen değişmesi için buluttan dönmesi beklenmez.
+    state.items = isNew ? [...state.items, item] : state.items.map((i) => (i.id === item.id ? item : i));
+    render();
+    save([item]);
+    toast(isNew ? `“${item.title}” listene eklendi.` : 'Kaydedildi.');
+  },
+  remove: (item) => removeItem(item),
+};
+/** Kaydı açar. Mangaların kendi penceresi vardır, diğer hobiler ortak formu kullanır. */
+function openForm(item, type = item?.type ?? (state.type === 'all' ? 'kitap' : state.type), title = '') {
+  if (type === 'kitap') openMangaForm(item, item ? mangaForm : { ...mangaForm, swap: (next, name) => openForm(undefined, next, name) }, title);
+  else openPlainForm(item, type, title);
+}
+
+function openPlainForm(item, typeKey, title) {
   const field = (label, input, cls) => h('label', { class: `field ${cls ?? ''}` }, h('span', {}, label), input);
   const radios = (name, options, checked, cls) => h('div', { class: cls, role: 'radiogroup' },
     options.map(([v, label]) => h('label', {},
@@ -57,7 +74,7 @@ function openForm(item) {
     h('h2', { id: 'form-title' }, item ? 'Kaydı düzenle' : 'Yeni kayıt'),
     h('fieldset', {}, h('legend', {}, 'Hobi'),
       radios('type', Object.entries(TYPES).map(([k, t]) => [k, t.label]), typeKey, 'segmented')),
-    field('Ad', h('input', { name: 'title', required: true, maxlength: 200, autocomplete: 'off', value: item?.title })),
+    field('Ad', h('input', { name: 'title', required: true, maxlength: 200, autocomplete: 'off', value: item?.title ?? title })),
     h('div', { class: 'row' },
       h('label', { class: 'field' }, creatorLabel, h('input', { name: 'creator', maxlength: 200, autocomplete: 'off', value: item?.creator })),
       field('Tür', h('input', { name: 'genre', maxlength: 60, list: 'genres', autocomplete: 'off', value: item?.genre }))),
@@ -100,6 +117,7 @@ function openForm(item) {
       : '');
   }
   form.addEventListener('change', (e) => {
+    if (e.target.name === 'type' && e.target.value === 'kitap' && !item) { dialog.close(); openForm(undefined, 'kitap', form.elements.title.value); return; }
     if (e.target.name === 'type') { const s = picked('status'); drawStatus(s); drawAmounts(); }
     if (e.target.name === 'status') {
       if (e.target.value === 'done' && !values.finishedAt) values.finishedAt = today();
@@ -123,7 +141,7 @@ function openForm(item) {
   drawAmounts();
   drawDate();
   document.body.append(dialog);
-  dialog.showModal();
+  showDialog(dialog);
   if (!item) form.elements.title.focus();
 }
 
@@ -302,11 +320,8 @@ function change(item, patch) {
 }
 const mangaActions = {
   get bumped() { return bumped; },
-  add() {
-    state.type = 'kitap';
-    openForm();
-  },
-  edit: openForm,
+  add: () => openMangaForm(undefined, mangaForm),
+  edit: (item) => openForm(item),
   addSeries(fields) {
     const item = normalizeItem({ ...fields, type: 'kitap', finishedAt: null });
     state.items = [...state.items, item];
@@ -321,7 +336,14 @@ const mangaActions = {
   step(item, by) {
     // 10,5 gibi ara bölümlerden sonra tam sayıya döner.
     const from = item.progress ?? 0;
+    const last = lastChapter(item);
+    if (by > 0 && last !== null && from >= last) return;
     change(item, { progress: Math.max(0, by > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1), updatedAt: Date.now() });
+  },
+  /** Çıkmamış bir bölümde görünen kaydı son bölüme çeker. */
+  fix(item, last) {
+    change(item, { progress: last, updatedAt: Date.now() });
+    toast(`“${item.title}” ${fmt.format(last)}. bölüme alındı.`, { label: 'Geri al', run: () => change(item, {}) });
   },
   start(item) {
     change(item, { status: 'active', updatedAt: Date.now() });

@@ -1,4 +1,6 @@
-import { h } from './dom.js';
+import { h, showDialog } from './dom.js';
+import { chapterField } from './chapter-field.js';
+import { isFree, setFree } from './latest.js';
 import { KINDS, TYPES } from './model.js';
 import { turkishOf, turkishReady, turkishShort, turkishSource } from './turkish.js';
 import { catalogFields, chaptersOf, findMine, getSeries, plainText, PUBLISHING, tagLabels } from './catalog.js';
@@ -44,15 +46,18 @@ export function openSeries(series, nav) {
           dialog.close();
         } }, 'Kapağını ve bilgilerini al'), close);
     }
-    const chapter = h('input', { type: 'number', min: 0, max: 100000, step: 1, inputmode: 'numeric', placeholder: '0' });
+    const known = chaptersOf(s);
+    const ref = { source: `mangabaka:${s.id}`, title: s.title };
+    const limit = () => (isFree(ref) || !known ? null : Math.max(known, ...(turkishOf(s)?.found ?? []).map((f) => f.chapter)));
+    const chapter = chapterField({ last: limit(), free: isFree(ref), onFree: (free) => { setFree(ref, free); chapter.limit(limit(), free); } });
     const add = (status) => () => {
-      if (!chapter.reportValidity()) return;
+      if (status === 'active' && !chapter.check()) return;
       const fields = catalogFields(s);
-      nav.actions.addSeries({ ...fields, status, progress: status === 'done' ? fields.total ?? chaptersOf(s) : status === 'planned' ? null : chapter.value });
+      nav.actions.addSeries({ ...fields, status, progress: status === 'done' ? fields.total ?? chaptersOf(s) : status === 'planned' ? null : chapter.value() });
       dialog.close();
     };
     return h('div', { class: 'series-actions' },
-      h('label', {}, h('span', {}, 'Kaldığım bölüm'), chapter),
+      chapter.el,
       h('button', { type: 'button', class: 'seal-btn', onclick: add('active') }, 'Okuyorum'),
       h('button', { type: 'button', class: 'line-btn', onclick: add('planned') }, 'Sıraya ekle'),
       h('button', { type: 'button', class: 'line-btn', onclick: add('done') }, 'Okudum'), close);
@@ -86,6 +91,6 @@ export function openSeries(series, nav) {
       body.replaceChildren(h('p', { id: 'series-title' }, errorText(e)), close);
     });
   }
-  dialog.showModal();
+  showDialog(dialog);
   dialog.focus(); // Telefonda klavye kendiliğinden açılmasın diye odak kutuda değil pencerede başlar.
 }

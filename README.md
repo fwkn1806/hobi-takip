@@ -17,7 +17,7 @@ Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Ka
 ## Manga sayfası
 
 - **Keşfet** (`manga-discover.js`): yeni bölümler. Toplayıcı, en popüler devam eden 1000 manhwa/manhua ve 400 manganın bölüm sayısına bakar; artanları `data/new-chapters.json` dosyasına yazar. Önceki sayıları yayındaki siteden okur, bu yüzden veritabanı ya da anahtar istemez. Liste son 14 günü tutar.
-- **Serilerim** (`manga-mine.js`): kendi listen.
+- **Serilerim** (`manga-mine.js`): kendi listen. Kayıt penceresi `manga-form.js`, bölüm sayacı `chapter-field.js` içindedir. Okuduğun bölüm serinin çıkan son bölümünü geçemez (`latest.js`): son bölüm, katalog ve Türkçe kaynaklardan ileride olandır. En çok 5 bölüm fazlası "yeni çıktı" denerek kaydedilir; katalog geride kalırsa sınır o seri için kapatılabilir (tercih yalnızca o cihazda saklanır).
 - **Seriler** (`manga-catalog.js`): bütün katalog, tarayıcıdan doğrudan okunur (`catalog.js`). Süzgeçteki etiketler ve Türkçeleri `manga-tags.js` içindedir.
 
 Türkçe çevirilerin kaçıncı bölümde olduğu iki siteden gelir. Her birinin kendi dosyası vardır, biri okunamazsa eski bilgisi kalır ve diğeri etkilenmez:

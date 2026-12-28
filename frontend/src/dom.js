@@ -11,3 +11,13 @@ export function h(tag, props = {}, ...children) {
   el.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
   return el;
 }
+
+/**
+ * Pencereyi açar. Kapanınca tarayıcı odağı eski yerine verir ve orada bir çerçeve bırakır;
+ * pencere fareyle ya da dokunarak açıldıysa bu çerçeve istenmez. Klavyeyle gezende odak yerinde kalır.
+ */
+export function showDialog(dialog) {
+  const byKeyboard = document.activeElement?.matches(':focus-visible');
+  dialog.addEventListener('close', () => { if (!byKeyboard) document.activeElement?.blur(); });
+  dialog.showModal();
+}

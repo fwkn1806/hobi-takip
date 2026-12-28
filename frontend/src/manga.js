@@ -9,6 +9,7 @@ import { createCatalog } from './manga-catalog.js';
 import { nightScene } from './ink.js';
 import { LIN, WU } from './wulin.js';
 import { loadTurkish } from './turkish.js';
+import { loadLatest } from './latest.js';
 
 const fmt = new Intl.NumberFormat('tr-TR');
 
@@ -37,6 +38,7 @@ export function createManga(actions) {
   const intro = h('div', { class: 'intro' });
   const main = h('main', {});
   let open = null;
+  const redraw = () => { if (open) views[open].update(list); };
 
   function rankBlock() {
     const { chapters } = mangaStats(list);
@@ -55,7 +57,7 @@ export function createManga(actions) {
       h('header', { class: 'murim' }, scene,
         h('div', { class: 'petals', 'aria-hidden': 'true' }, Array.from({ length: 7 }, () => h('i', {}))),
         h('div', { class: 'murim-bar' },
-          h('nav', { class: 'away', 'aria-label': 'Sayfalar' }, h('a', { href: '#' }, 'Giriş'), h('a', { href: '#raf' }, 'Tüm raf'), h('a', { href: '#istatistik' }, 'İstatistik')),
+          h('nav', { class: 'away', 'aria-label': 'Sayfalar' }, h('a', { href: '#' }, '← Giriş')),
           h('nav', { class: 'tabs', 'aria-label': 'Manga bölümleri' }, Object.values(links))),
         h('div', { class: 'murim-title' }, calligraphy(), h('div', {}, h('h1', {}, 'Manga'), intro))),
       main),
@@ -66,7 +68,8 @@ export function createManga(actions) {
       if (tab === open) return;
       open = tab;
       for (const [k, a] of Object.entries(links)) k === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-      loadTurkish().then((fresh) => { if (fresh && open) views[open].update(list); });
+      loadTurkish().then((fresh) => { if (fresh) redraw(); });
+      if (tab === 'serilerim') loadLatest(list.filter((i) => i.status === 'active'), redraw);
       if (views[tab].open) { views[tab].open(); views[tab].update(list); }
       main.replaceChildren(views[tab].el);
     },

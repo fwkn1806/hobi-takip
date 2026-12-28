@@ -49,6 +49,7 @@ test('Türkçe bölüm cümleleri', () => {
   const t = { chapter: 342, exact: true };
   assert.equal(turkishFor(t, 253), 'Türkçesi 342. bölümde, 89\u00a0bölüm seni bekliyor');
   assert.equal(turkishFor(t, 342), 'Türkçesi 342. bölümde, çeviriye yetiştin');
+  assert.equal(turkishFor(t, 400), 'Türkçesi 342. bölümde, sen daha ileridesin');
   assert.equal(turkishFor({ chapter: 202, exact: false }, 5), 'Türkçesi 202 bölüm');
   assert.equal(turkishShort(t), 'Türkçe 342.\u00a0bölümde');
 });

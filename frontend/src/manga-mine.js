@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { byRecent } from './manga-stats.js';
+import { lastChapter, SLACK } from './latest.js';
 import { tagName } from './manga-tags.js';
 import { turkishFor, turkishOf, turkishShort } from './turkish.js';
 import { handscrollArt, hash, scrollArt } from './ink.js';
@@ -25,7 +26,12 @@ function coverImage(src) {
 /** Okunan seri: ilki geniş el parşömeni, diğerleri asma parşömen. Kapağı varsa resmin yerini alır. */
 function scroll(item, wide, actions) {
   const { progress, total } = item;
-  const finished = total !== null && total > 0 && (progress ?? 0) >= total;
+  const read = progress ?? 0;
+  const last = lastChapter(item);
+  const end = last ?? total;
+  const wrong = last !== null && read > last + SLACK; // Böyle bir bölüm yok
+  const finished = !wrong && total !== null && total > 0 && read >= Math.max(total, last ?? 0);
+  const caughtUp = !wrong && !finished && last !== null && read >= last;
   const key = (name) => `${name}-${item.id}`;
   const chapter = String(progress ?? 0);
   const turkish = turkishOf(item);
@@ -38,14 +44,17 @@ function scroll(item, wide, actions) {
         h('h3', {}, item.title),
         item.creator && h('p', { class: 'by' }, item.creator),
         h('p', { class: `chapter${actions.bumped === item.id ? ' bump' : ''}` }, h('strong', { class: chapter.length > 3 ? 'tight' : null }, chapter), '. bölüm'),
-        h('p', { class: 'left-info' }, finished ? 'Son bölüme geldin'
-          : total ? `${fmt.format(Math.ceil(total - (progress ?? 0)))} bölüm kaldı` : 'Seri devam ediyor'),
-        turkish && h('p', { class: 'left-info' }, turkishFor(turkish, progress)),
-        total ? h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, ((progress ?? 0) / total) * 100)}%` })) : null,
+        h('p', { class: 'left-info' }, wrong ? `Bu serinin son bölümü ${fmt.format(last)}`
+          : finished ? 'Son bölüme geldin' : caughtUp ? 'Son çıkan bölümdesin, yenisi bekleniyor'
+          : end ? `${fmt.format(Math.ceil(end - read))} bölüm kaldı, son bölüm ${fmt.format(end)}` : 'Seri devam ediyor'),
+        !wrong && turkish && h('p', { class: 'left-info' }, turkishFor(turkish, progress)),
+        end ? h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, (read / end) * 100)}%` })) : null,
         h('div', { class: 'controls' },
-          finished
+          wrong
+            ? h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), onclick: () => actions.fix(item, last) }, `${fmt.format(last)}. bölüm yap`)
+            : finished
             ? h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), onclick: () => actions.finish(item) }, 'Bitirdim')
-            : h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), 'aria-label': `${item.title}: bir bölüm okudum`, onclick: () => actions.step(item, 1) }, '+1 bölüm'),
+            : h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), disabled: caughtUp, 'aria-label': `${item.title}: bir bölüm okudum`, onclick: () => actions.step(item, 1) }, '+1 bölüm'),
           h('button', { type: 'button', class: 'quiet', 'data-key': key('minus'), disabled: !progress, 'aria-label': `${item.title}: bir bölüm geri al`, onclick: () => actions.step(item, -1) }, '−1'),
           h('button', { type: 'button', class: 'quiet', 'data-key': key('edit'), 'aria-label': `${item.title}: düzenle`, onclick: () => actions.edit(item) }, 'Düzenle')))));
 }
