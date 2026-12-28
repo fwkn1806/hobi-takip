@@ -15,14 +15,13 @@ Google hesabınla giriş yap; kayıtların Firebase'de tutulur ve her cihazında
 
 ## Yayınlama
 
-```bash
-npx firebase-tools login   # yalnızca ilk seferde
-npm run deploy
-```
+Site https://fwkn1806.github.io/hobi-takip/ adresindedir. Her push'tan sonra GitHub Actions testleri çalıştırır ve siteyi kendiliğinden yayınlar.
 
-Site https://hobi-takip.web.app adresinde açılır. Komut, siteyle birlikte `firestore.rules` dosyasını da yayınlar; bu kurallar her kullanıcının yalnızca kendi kayıtlarına erişmesini sağlar.
+Bir kez yapılması gereken ayarlar:
 
-Firebase projesinde (`hobi-takip`) **Authentication** altında Google ile girişin açık ve **Firestore Database**'in oluşturulmuş olması gerekir. Başka bir proje kullanmak için `src/firebase-config.js` ve `.firebaserc` dosyalarını değiştir.
+1. GitHub: **Settings > Pages > Source** olarak **GitHub Actions**'ı seç.
+2. Firebase: **Authentication > Settings > Authorized domains** listesine `fwkn1806.github.io` ekle.
+3. Firebase: `firestore.rules` dosyasının içeriğini **Firestore Database > Rules** sekmesine yapıştırıp **Publish**'e bas. Dosya değişirse bunu tekrarla. Kurallar her kullanıcının yalnızca kendi kayıtlarına erişmesini sağlar.
 
 ## Testler
 

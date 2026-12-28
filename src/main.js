@@ -251,7 +251,7 @@ function statsView() {
 /* ---------- Sayfa ---------- */
 function signInView() {
   return h('main', { class: 'signin' },
-    h('img', { src: '/icon.svg', alt: '', width: 72, height: 72 }),
+    h('img', { src: './icon.svg', alt: '', width: 72, height: 72 }),
     h('h1', {}, 'Hobi Takip'),
     h('p', {}, 'Kitapların, oyunların ve müziklerin tek rafta. Her cihazından ulaş.'),
     h('button', {
@@ -276,7 +276,7 @@ function render() {
 
   app.replaceChildren(
     h('header', {},
-      h('h1', {}, h('img', { src: '/icon.svg', alt: '', width: 28, height: 28 }), 'Hobi Takip'),
+      h('h1', {}, h('img', { src: './icon.svg', alt: '', width: 28, height: 28 }), 'Hobi Takip'),
       h('nav', { 'aria-label': 'Sayfalar' }, tab('#raf', 'Rafım', !onStats), tab('#istatistik', 'İstatistik', onStats)),
       h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'Kayıt ekle')),
     store.mode === 'local' ? h('p', { class: 'notice' }, 'Deneme modu: kayıtlar yalnızca bu tarayıcıda duruyor. Cihazlar arası eşitleme için README’deki Firebase adımlarını tamamla.') : '',
