@@ -2,7 +2,7 @@
 // ekranda görünen ad label, adres çubuğundaki ad slug alanındadır. "kitap" bugün mangayı tutar.
 export const TYPES = {
   kitap: {
-    slug: 'manga', label: 'Manga', plural: 'Mangalar', creator: 'Mangaka',
+    slug: 'manga', label: 'Manga', plural: 'Mangalar', creator: 'Yazar veya çizer',
     status: { planned: 'Okunacak', active: 'Okuyorum', done: 'Okudum' },
     progress: 'Kaldığım bölüm', total: 'Toplam bölüm',
   },

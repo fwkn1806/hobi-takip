@@ -5,6 +5,7 @@ import { computeStats, finishedYears } from './stats.js';
 import { timelineChart, genreChart, hideTip } from './charts.js';
 import { createStore } from './store.js';
 import { createHome } from './home.js';
+import { mangaView } from './manga.js';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -178,7 +179,8 @@ function shelfView() {
       type: 'button', 'aria-pressed': String(state[name] === v),
       onclick: (e) => {
         state[name] = v;
-        if (name === 'type') history.replaceState(null, '', v === 'all' ? '#raf' : `#${TYPES[v].slug}`);
+        // Kendi sayfası olan hobi rafta yalnızca süzülür, adres rafta kalır.
+        if (name === 'type') history.replaceState(null, '', v === 'all' || v === 'kitap' ? '#raf' : `#${TYPES[v].slug}`);
         for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
         draw();
       },
@@ -269,28 +271,68 @@ async function signIn() {
 }
 
 function go(hash) {
-  if (location.hash === hash) render();
+  if (location.hash === hash) navigate();
   else location.hash = hash;
 }
+function navigate() {
+  route = readRoute();
+  render();
+  scrollTo(0, 0);
+}
 
-/** Adresteki hobi, rafın filtresini belirler: #manga, #video-oyunu, #muzik veya hepsi için #raf. */
+/* ---------- Manga sayfası ---------- */
+let bumped = null;
+/** Değişikliği beklemeden gösterir, arkada kaydeder; art arda dokunuşlar üst üste sayılır. */
+function change(item, patch) {
+  const next = normalizeItem({ ...item, ...patch });
+  state.items = state.items.map((i) => (i.id === next.id ? next : i));
+  bumped = next.id;
+  render();
+  clearTimeout(change.timer);
+  change.timer = setTimeout(() => { bumped = null; }, 220);
+  save([next]);
+  return next;
+}
+const mangaActions = {
+  get bumped() { return bumped; },
+  add: () => openForm(),
+  edit: openForm,
+  step(item, by) {
+    // 10,5 gibi ara bölümlerden sonra tam sayıya döner.
+    const from = item.progress ?? 0;
+    change(item, { progress: Math.max(0, by > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1) });
+  },
+  start(item) {
+    change(item, { status: 'active' });
+    toast(`“${item.title}” okuduklarına taşındı.`, { label: 'Geri al', run: () => change(item, {}) });
+  },
+  finish(item) {
+    const next = change(item, { status: 'done', finishedAt: today() });
+    toast(`“${item.title}” bitti, kütüphaneye kaldırıldı.`, { label: 'Puan ver', run: () => openForm(next) });
+  },
+};
+
+/** Adresteki ad sayfayı seçer: #manga kendi sayfasını, #video-oyunu ve #muzik rafın o bölümünü açar. */
 function readRoute() {
   const name = location.hash.slice(1);
   const type = Object.keys(TYPES).find((k) => TYPES[k].slug === name);
   if (type) state.type = type;
   else if (name === 'raf') state.type = 'all';
+  if (type === 'kitap') return 'manga';
   return type || name === 'raf' ? 'raf' : name === 'istatistik' ? name : 'home';
 }
 
+let route = readRoute();
 let home;
 const themeColors = [...document.querySelectorAll('meta[name=theme-color]')].map((el) => [el, el.content]);
 
 function render() {
   hideTip();
-  const route = readRoute();
   const onHome = route === 'home' || state.user === null;
+  const onManga = !onHome && route === 'manga';
   document.body.classList.toggle('is-home', onHome);
-  for (const [el, color] of themeColors) el.content = onHome ? '#1d3c96' : color;
+  document.body.classList.toggle('is-manga', onManga);
+  for (const [el, color] of themeColors) el.content = onHome || onManga ? '#22355f' : color;
   if (onHome) {
     if (!home) {
       home = createHome({ signIn, go });
@@ -302,8 +344,14 @@ function render() {
   }
   home?.el.classList.remove('intro');
   if (!state.user || !state.items) { app.replaceChildren(h('p', { class: 'boot' }, 'Yükleniyor…')); return; }
+  if (onManga) {
+    const key = document.activeElement?.dataset?.key;
+    app.replaceChildren(mangaView(state.items, mangaActions));
+    if (key) app.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   const onStats = route === 'istatistik';
-  const tab = (href, label, on) => h('a', { href, 'aria-current': on ? 'page' : null }, label);
+  const tab = (href, label, on) => h('a', { href, 'aria-current': on ? 'page' : null, onclick: () => { if (location.hash === href) navigate(); } }, label);
   // Arama kutusunda yazarken veri gelirse odak kaybolmasın.
   const active = document.activeElement;
   const caret = active?.type === 'search' ? active.selectionStart : null;
@@ -328,12 +376,12 @@ function render() {
   }
 }
 
-addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+addEventListener('hashchange', navigate);
 let lastWidth = innerWidth;
 addEventListener('resize', () => {
   if (innerWidth === lastWidth) return;
   lastWidth = innerWidth;
-  if (location.hash === '#istatistik') render();
+  if (route === 'istatistik') render();
 });
 addEventListener('scroll', hideTip, { passive: true });
 
@@ -347,6 +395,6 @@ createStore().then((s) => {
   });
 }).catch((err) => {
   console.error(err);
-  document.body.classList.remove('is-home');
+  document.body.classList.remove('is-home', 'is-manga');
   app.replaceChildren(h('p', { class: 'boot' }, 'Site başlatılamadı. Sayfayı yenile; sürerse src/firebase-config.js değerlerini kontrol et.'));
 });
