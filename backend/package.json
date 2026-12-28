@@ -6,7 +6,7 @@
   "description": "Hobi Takip güvenlik kuralları ve yeni bölüm toplayıcısı",
   "scripts": {
     "test": "npm run test:chapters && npm run test:rules",
-    "test:chapters": "node --test tests/new-chapters.test.js",
+    "test:chapters": "node --test tests/new-chapters.test.js tests/turkish.test.js",
     "test:rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-hobi \"node --test tests/rules.test.js\"",
     "deploy": "npx -y firebase-tools@latest deploy --only firestore:rules"
   },

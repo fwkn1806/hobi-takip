@@ -5,6 +5,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { compare } from './events.js';
+import { collectTurkish } from './turkish.js';
 import { THEMES } from '../../frontend/src/manga-tags.js';
 
 const SITE = process.env.SITE_URL ?? 'https://fwkn1806.github.io/hobi-takip/';
@@ -14,15 +15,16 @@ const WATCH = [{ types: ['manhwa', 'manhua'], pages: 10 }, { types: ['manga'], p
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Geçici hatalarda birkaç kez dener. 404 null döner. */
-async function getJson(url) {
+/** Geçici hatalarda birkaç kez dener. 404 null döner. Site "hayır" derse (403) zorlanmaz. */
+async function get(url, read) {
   for (let attempt = 1; ; attempt++) {
     let problem;
     try {
       const res = await fetch(url, { headers: { 'User-Agent': 'hobi-takip-new-chapters/1.0' }, signal: AbortSignal.timeout(20000) });
-      if (res.ok) return await res.json();
+      if (res.ok) return await res[read]();
       if (res.status === 404) return null;
       problem = `HTTP ${res.status}`;
+      if (res.status === 403) attempt = 4;
       if (res.status === 429) await wait(Number(res.headers.get('retry-after') ?? 10) * 1000);
     } catch (e) {
       problem = e.message;
@@ -31,6 +33,8 @@ async function getJson(url) {
     await wait(1500 * attempt);
   }
 }
+
+const getJson = (url) => get(url, 'json');
 
 const previousFile = (name) => getJson(new URL(`data/${name}?t=${Date.now()}`, SITE));
 
@@ -54,18 +58,33 @@ const out = process.argv[2];
 if (!out) throw new Error('Çıktı klasörünü yaz: node collect.js <klasör>');
 
 // Önceki durum okunamazsa durur; yoksa birikmiş liste boş dosyayla silinirdi.
-const [counts, published] = await Promise.all([previousFile('chapter-counts.json'), previousFile('new-chapters.json')]);
+const [counts, published, oldTurkish] = await Promise.all(['chapter-counts.json', 'new-chapters.json', 'turkish.json'].map(previousFile));
 let state = { counts: counts ?? {}, events: published?.events ?? [] };
 let checkedAt = published?.checkedAt ?? null;
+let catalog = [];
 try {
   const now = Date.now();
   const known = state.events.length;
-  state = compare(state, await readCatalog(), now, new Set(THEMES.map(([tag]) => tag)));
+  catalog = await readCatalog();
+  state = compare(state, catalog, now, new Set(THEMES.map(([tag]) => tag)));
   checkedAt = now;
   console.log(`${Object.keys(state.counts).length} seri izleniyor, listede ${state.events.length} yeni bölüm var (önceki ${known}).`);
 } catch (e) {
   console.warn(`Katalog okunamadı, eski liste korunuyor. ${e.message}`);
 }
+
+let turkish = oldTurkish ?? { checkedAt: null, full: false, list: {}, links: {} };
+try {
+  if (catalog.length) {
+    const { left, ...next } = await collectTurkish(oldTurkish, catalog, (url) => get(url, 'text'), wait, Date.now());
+    turkish = next;
+    console.log(`Türkçe: ${Object.keys(next.list).length} seri, ${Object.keys(next.links).length} tanesi izlenenlerle eşleşti, ${left} serinin son bölümü sonraki sefere kaldı.`);
+  }
+} catch (e) {
+  console.warn(`Türkçe bölümler okunamadı, eski bilgi korunuyor. ${e.message}`);
+}
+
 await mkdir(out, { recursive: true });
 await writeFile(join(out, 'chapter-counts.json'), JSON.stringify(state.counts));
+await writeFile(join(out, 'turkish.json'), JSON.stringify(turkish));
 await writeFile(join(out, 'new-chapters.json'), JSON.stringify({ checkedAt, events: state.events }));
