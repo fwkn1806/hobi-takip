@@ -4,6 +4,7 @@ import { findMine, searchSeries } from './catalog.js';
 import { kindChips } from './manga-catalog.js';
 import { errorText, openSeries, seriesCard } from './manga-series.js';
 import { byDay, timeAgo } from './manga-stats.js';
+import { turkishOf, turkishShort } from './turkish.js';
 
 const fmt = new Intl.NumberFormat('tr-TR');
 const STALE = 10 * 60e3;
@@ -37,12 +38,14 @@ export function createDiscover(nav) {
   function eventRow(e) {
     const mine = findMine(items, e);
     const count = e.chapter - e.from;
+    const turkish = turkishOf(e);
     return h('li', {}, h('button', { type: 'button', class: 'news-row', 'data-key': `event-${e.id}-${e.at}`, onclick: () => openSeries(e, nav) },
       e.cover ? h('img', { src: e.cover, alt: '', loading: 'lazy' }) : h('span', { class: 'no-cover' }),
       h('span', { class: 'news-text' },
         h('strong', {}, e.title),
         h('span', { class: 'news-chapter' }, count > 1 ? `${fmt.format(Math.floor(e.from) + 1)}-${fmt.format(e.chapter)}. bölümler` : `${fmt.format(e.chapter)}. bölüm`),
         h('span', { class: 'news-meta' }, `${KINDS[e.kind]}, ${timeAgo(e.at)}`),
+        turkish && h('span', { class: 'news-meta tr' }, turkishShort(turkish)),
         mine && h('span', { class: 'news-mine' }, mine.status === 'active' ? `Sen ${fmt.format(mine.progress ?? 0)}. bölümdesin` : 'Listende'))));
   }
 
@@ -58,7 +61,7 @@ export function createDiscover(nav) {
     news.replaceChildren(
       ...byDay(list.slice(0, shown)).map(([label, events]) => h('section', {}, h('h2', {}, label), h('ul', { class: 'news-list' }, events.map(eventRow)))),
       list.length > shown ? h('button', { type: 'button', class: 'line-btn', onclick: () => { shown += 30; drawNews(); } }, 'Daha fazla göster') : '',
-      h('p', { class: 'credit' }, `${checked} Bölüm sayıları: `, h('a', { href: 'https://mangabaka.org', target: '_blank', rel: 'noopener' }, 'MangaBaka'), '.'));
+      h('p', { class: 'credit' }, `${checked} Bölüm sayıları: `, h('a', { href: 'https://mangabaka.org', target: '_blank', rel: 'noopener' }, 'MangaBaka'), '. Türkçe çeviriler: Okutoon.'));
   }
 
   function drawTrend() {

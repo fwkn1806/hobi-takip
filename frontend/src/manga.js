@@ -8,6 +8,7 @@ import { createDiscover } from './manga-discover.js';
 import { createCatalog } from './manga-catalog.js';
 import { nightScene } from './ink.js';
 import { LIN, WU } from './wulin.js';
+import { loadTurkish } from './turkish.js';
 
 const fmt = new Intl.NumberFormat('tr-TR');
 
@@ -65,6 +66,7 @@ export function createManga(actions) {
       if (tab === open) return;
       open = tab;
       for (const [k, a] of Object.entries(links)) k === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+      loadTurkish().then((fresh) => { if (fresh && open) views[open].update(list); });
       if (views[tab].open) { views[tab].open(); views[tab].update(list); }
       main.replaceChildren(views[tab].el);
     },

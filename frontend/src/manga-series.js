@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { KINDS, TYPES } from './model.js';
+import { turkishOf, turkishReady, turkishShort } from './turkish.js';
 import { catalogFields, chaptersOf, findMine, getSeries, plainText, PUBLISHING, tagLabels } from './catalog.js';
 
 const fmt = new Intl.NumberFormat('tr-TR');
@@ -16,10 +17,12 @@ export function coverOf(series, sizes = 'x250') {
 export function seriesCard(series, items, open) {
   const mine = findMine(items, series);
   const chapters = chaptersOf(series);
+  const turkish = turkishOf(series);
   return h('li', {}, h('button', { type: 'button', class: 'cover-card', 'data-key': `series-${series.id}`, onclick: () => open(series) },
     h('span', { class: 'cover-art' }, coverOf(series), mine && h('span', { class: 'mine-seal' }, STATUS[mine.status])),
     h('strong', {}, series.title),
-    h('span', { class: 'cover-meta' }, [KINDS[series.type], chapters && `${fmt.format(chapters)}\u00a0bölüm`].filter(Boolean).join(', '))));
+    h('span', { class: 'cover-meta' }, [KINDS[series.type], chapters && `${fmt.format(chapters)}\u00a0bölüm`].filter(Boolean).join(', ')),
+    turkish && h('span', { class: 'cover-meta tr' }, turkishShort(turkish))));
 }
 
 /** Seri penceresi. nav: { items(), actions, browse(tag) } */
@@ -57,12 +60,14 @@ export function openSeries(series, nav) {
 
   function draw(s) {
     const chapters = chaptersOf(s);
+    const turkish = turkishOf(s);
     const text = plainText(s.description);
     body.replaceChildren(
       h('div', { class: 'series-cover' }, coverOf(s)),
       h('div', { class: 'series-head' },
         h('h2', { id: 'series-title' }, s.title),
         h('p', { class: 'series-facts' }, [KINDS[s.type], PUBLISHING[s.status], chapters && `${fmt.format(chapters)} bölüm`, s.year].filter(Boolean).join(', ')),
+        turkishReady() && h('p', { class: 'series-tr' }, turkish ? `${turkishShort(turkish)} (Okutoon)` : 'Okutoon’da Türkçesi bulunamadı'),
         s.authors?.length ? h('p', { class: 'series-by' }, catalogFields(s).creator) : null),
       h('div', { class: 'series-text' },
         choices(s),

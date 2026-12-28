@@ -41,12 +41,12 @@ test('ilk seferde bütün liste, sonra yalnızca değişiklik olan sayfalar okun
   const get = async (url) => {
     asked.push(url.replace('https://okutoon.net/', ''));
     const n = url.match(/sayfa=(\d+)/)?.[1];
-    return n ? pages[n] ?? '' : '<a href="/b/bolum-8" title="Son bölüm">';
+    return n ? pages[n] ?? null : url.endsWith('/b') ? '<a href="/b/bolum-8" title="Son bölüm">' : null;
   };
-  const series = [{ id: 7, title: 'Beta' }];
+  const series = [{ id: 7, title: 'Beta' }, { id: 8, title: 'Gama' }];
   const first = await collectTurkish(null, series, get, async () => {}, 1);
-  assert.deepEqual(asked, ['tur?sira=updated&sayfa=1', 'tur?sira=updated&sayfa=2', 'tur?sira=updated&sayfa=3', 'tur?sira=updated&sayfa=4', 'b']);
-  assert.deepEqual([first.full, first.links, first.list.b], [true, { 7: 'b' }, ['Beta', 7, 8, 1]]);
+  assert.deepEqual(asked, ['tur?sira=updated&sayfa=1', 'tur?sira=updated&sayfa=2', 'tur?sira=updated&sayfa=3', 'tur?sira=updated&sayfa=4', 'b', 'c']);
+  assert.deepEqual([first.full, first.links, first.list.b, first.list.c], [true, { 7: 'b', 8: 'c' }, ['Beta', 7, 8, 1], ['Gama', 9, 0, 1]]);
   asked = [];
   const second = await collectTurkish(first, series, get, async () => {}, 2);
   assert.deepEqual(asked, ['tur?sira=updated&sayfa=1']);

@@ -1,6 +1,7 @@
 import { h } from './dom.js';
 import { byRecent } from './manga-stats.js';
 import { tagName } from './manga-tags.js';
+import { turkishFor, turkishOf, turkishShort } from './turkish.js';
 import { handscrollArt, hash, scrollArt } from './ink.js';
 
 const fmt = new Intl.NumberFormat('tr-TR');
@@ -27,6 +28,7 @@ function scroll(item, wide, actions) {
   const finished = total !== null && total > 0 && (progress ?? 0) >= total;
   const key = (name) => `${name}-${item.id}`;
   const chapter = String(progress ?? 0);
+  const turkish = turkishOf(item);
   return h('article', { class: `hang silk-${hash(item.title) % 5}${wide ? ' wide' : ''}${item.cover ? ' has-cover' : ''}` },
     h('div', { class: 'sheet' },
       wide && drawing(item.cover ? 'wide-plain' : 'wide', item.title, (name) => handscrollArt(name, !item.cover)),
@@ -38,6 +40,7 @@ function scroll(item, wide, actions) {
         h('p', { class: `chapter${actions.bumped === item.id ? ' bump' : ''}` }, h('strong', { class: chapter.length > 3 ? 'tight' : null }, chapter), '. bölüm'),
         h('p', { class: 'left-info' }, finished ? 'Son bölüme geldin'
           : total ? `${fmt.format(Math.ceil(total - (progress ?? 0)))} bölüm kaldı` : 'Seri devam ediyor'),
+        turkish && h('p', { class: 'left-info' }, turkishFor(turkish, progress)),
         total ? h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, ((progress ?? 0) / total) * 100)}%` })) : null,
         h('div', { class: 'controls' },
           finished
@@ -50,6 +53,7 @@ function scroll(item, wide, actions) {
 /** Liste satırı: sıradaki seri dikişli kitap, yarım bırakılan seri sarılı parşömen olarak durur. */
 function row(item, actions) {
   const dropped = item.status === 'dropped';
+  const turkish = turkishOf(item);
   const info = (dropped
     ? [item.progress ? `${fmt.format(item.progress)}. bölümde bıraktın` : 'Başlamadan bıraktın']
     : [item.creator, item.total && `${fmt.format(item.total)} bölüm`]).filter(Boolean).join(', ');
@@ -57,7 +61,7 @@ function row(item, actions) {
     item.cover ? h('img', { class: 'thumb', src: item.cover, alt: '', loading: 'lazy' })
       : h('span', { class: `${dropped ? 'rolled' : 'booklet'} cloth-${hash(item.title) % 6}`, 'aria-hidden': 'true' }, !dropped && h('span', {}, item.title)),
     h('button', { type: 'button', class: 'next-name', 'data-key': `edit-${item.id}`, onclick: () => actions.edit(item) },
-      h('strong', {}, item.title), info && h('span', {}, info)),
+      h('strong', {}, item.title), info && h('span', {}, info), turkish && h('span', { class: 'tr' }, turkishShort(turkish))),
     h('button', { type: 'button', class: 'line-btn', 'data-key': `start-${item.id}`, 'aria-label': `${item.title}: ${dropped ? 'okumaya devam et' : 'okumaya başla'}`, onclick: () => actions.start(item) }, dropped ? 'Devam et' : 'Başla'));
 }
 

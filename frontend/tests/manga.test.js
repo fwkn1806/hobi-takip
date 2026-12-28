@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byRecent, mangaStats, rankOf, RANKS, titleKey } from '../src/manga-stats.js';
+import { byRecent, mangaStats, rankOf, RANKS } from '../src/manga-stats.js';
+import { titleKey } from '../src/titles.js';
 
 test('okunan bölümler durumuna göre sayılır', () => {
   assert.deepEqual(mangaStats([
@@ -31,4 +32,6 @@ test('aynı serinin farklı yazılışları eşleşir', () => {
   assert.equal(titleKey('IRON Fist'), titleKey('ıron fist'));
   assert.equal(titleKey('Pokémon'), titleKey('Pokemon'));
   assert.notEqual(titleKey('Gosu'), titleKey('Gosu 2'));
+  assert.equal(titleKey('The Devil’s Heir'), titleKey("Devil's Heir"));
+  assert.equal(titleKey('The A'), 'thea');
 });

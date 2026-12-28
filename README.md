@@ -20,6 +20,8 @@ Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Ka
 - **Serilerim** (`manga-mine.js`): kendi listen.
 - **Seriler** (`manga-catalog.js`): bütün katalog, tarayıcıdan doğrudan okunur (`catalog.js`). Süzgeçteki etiketler ve Türkçeleri `manga-tags.js` içindedir.
 
+Türkçe çevirilerin kaçıncı bölümde olduğu Okutoon'dan gelir (`backend/new-chapters/turkish.js`). Toplayıcı "son güncellenenler" listesini değişiklik olmayan sayfaya kadar okur, izlenen serilerin son bölüm numarası için her seferinde en çok 30 seri sayfası açar. Yalnızca ad ve bölüm sayısı alınır. Seriler adlarına göre eşleşir (`frontend/src/titles.js`). Yeni bir kaynak eklemeden önce robots.txt dosyasına ve kullanım koşullarına bak; Gölge Bahçesi örneğin otomatik taramayı yasaklıyor.
+
 Seri bilgileri, kapaklar ve bölüm sayıları [MangaBaka](https://mangabaka.org) ve kaynaklarından (AniList, MyAnimeList, MangaUpdates) gelir. MangaBaka verisi [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) lisanslıdır: ticari olmayan kullanım, kaynak belirtilerek. Dakikada en fazla 30 arama yapılabilir.
 
 GitHub, 60 gün hiç değişiklik yapılmayan açık repolarda zamanlanmış işleri durdurur. Keşfet yenilenmez olursa **Actions** sekmesinden "Siteyi yayınla" işini yeniden aç.

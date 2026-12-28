@@ -1,7 +1,7 @@
 // Seri kataloğu: MangaBaka (https://mangabaka.org). Anahtar istemez, tarayıcıdan doğrudan okunur.
 import { KINDS } from './model.js';
 import { GENRES, tagName, THEMES } from './manga-tags.js';
-import { titleKey } from './manga-stats.js';
+import { nameKeys, titleKey } from './titles.js';
 
 const API = 'https://api.mangabaka.org/v1';
 const SAFE = ['safe', 'suggestive'];
@@ -98,9 +98,7 @@ export function catalogFields(s) {
 export function findMine(items, s) {
   const bySource = items.find((i) => i.source === `mangabaka:${s.id}`);
   if (bySource) return bySource;
-  const names = new Set([s.title, s.alt, s.romanized_title, s.native_title,
-    ...Object.values(s.secondary_titles ?? {}).flat().map((t) => t?.title)].filter(Boolean).map(titleKey));
-  names.delete('');
+  const names = new Set(nameKeys(s));
   return items.find((i) => !i.source && names.has(titleKey(i.title)));
 }
 

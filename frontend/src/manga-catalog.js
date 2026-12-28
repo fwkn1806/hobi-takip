@@ -175,7 +175,7 @@ export function createCatalog(nav) {
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Çeşit' }, kindChips(state.kinds, () => { remember(); reload(); })),
     h('div', {}, quick, panel),
     results,
-    h('p', { class: 'credit' }, 'Seri bilgileri ve kapaklar: ', h('a', { href: 'https://mangabaka.org', target: '_blank', rel: 'noopener' }, 'MangaBaka'), ' ve kaynakları (AniList, MyAnimeList, MangaUpdates).'));
+    h('p', { class: 'credit' }, 'Seri bilgileri ve kapaklar: ', h('a', { href: 'https://mangabaka.org', target: '_blank', rel: 'noopener' }, 'MangaBaka'), ' ve kaynakları (AniList, MyAnimeList, MangaUpdates). Türkçe bölüm sayıları: Okutoon.'));
   drawSort();
   drawTags();
 

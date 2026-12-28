@@ -36,14 +36,6 @@ export function rankOf(chapters) {
 /** Son okunan başta. */
 export const byRecent = (a, b) => b.updatedAt - a.updatedAt || b.createdAt - a.createdAt;
 
-/** Aynı serinin değişik yazılışlarını eşler: "Nano Machine!" ile "nano  machine" aynıdır. */
-export function titleKey(title) {
-  const words = title.normalize('NFKD').toLowerCase().replace(/ı/g, 'i').replace(/[\p{M}'’]+/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  // "The Hero Returns" ile "Hero Returns" aynı seridir.
-  const rest = words.filter((w) => !['the', 'a', 'an'].includes(w));
-  return (rest.length ? rest : words).join('');
-}
-
 /** "az önce", "5 saat önce", "2 gün önce" */
 export function timeAgo(at, now = Date.now()) {
   const minutes = Math.floor((now - at) / 60000);
