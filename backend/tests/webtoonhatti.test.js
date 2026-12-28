@@ -43,6 +43,14 @@ test('önce eşleşen ve murim seriler okunur, sonra yalnızca güncellenenler',
   await assert.rejects(collectWebtoonHatti(second, catalog, async () => null, async () => {}, 3), /okunamadı/);
 });
 
+test('süre dolunca okunanlar saklanır, kalanlar sırada bekler', async () => {
+  const { get, asked } = site([entry('a', 'A', '1'), entry('b', 'B', '2')], { b: page('b', '7') });
+  let checks = 0;
+  const r = await collectWebtoonHatti(null, [], get, async () => {}, 1, () => ++checks > 2);
+  assert.deepEqual([asked, r.list.b[2], r.waiting, r.problem], [['b'], 7, ['a'], null]);
+  await assert.rejects(collectWebtoonHatti(r, [], get, async () => {}, 2, () => true), /yavaş/);
+});
+
 test('güncellenen seri öne geçer ve yeni bölümü bildirilir, toptan yüklenen seri bildirilmez', async () => {
   const now = Date.parse('2026-12-28T18:00:00Z');
   const row = (n, day) => `<div data-chapter-number="${n}"><span class="chapter-date">${day} Aralık 2026</span></div>`;

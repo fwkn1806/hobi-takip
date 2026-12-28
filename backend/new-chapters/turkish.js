@@ -71,7 +71,7 @@ export function linkSeries(list, seriesList) {
  * getText(url) sayfanın metnini, sayfa yoksa null verir.
  * Sonuç: { checkedAt, full, list, links, left, news }; news yeni gelen bölümlerdir: [{ slug, from, chapter, at }]
  */
-export async function collectTurkish(previous, seriesList, getText, wait, now, backfill = false) {
+export async function collectTurkish(previous, seriesList, getText, wait, now, backfill = false, late = () => false) {
   const list = structuredClone(previous?.list ?? {});
   let full = previous?.full === true;
   const known = full;
@@ -91,6 +91,7 @@ export async function collectTurkish(previous, seriesList, getText, wait, now, b
   const waiting = [...new Set(seriesList.map((s) => links[s.id]))].filter((slug) => slug && list[slug][2] === null && !fresh.has(slug));
   const news = [];
   for (const slug of [...[...fresh].slice(0, MAX_FRESH), ...waiting.slice(0, MAX_DETAILS)]) {
+    if (late()) break;
     const html = (await getText(`${SITE}/${slug}`)) ?? '';
     // 0: numara bulunamadı, adet değişene kadar yeniden bakılmaz.
     list[slug][2] = parseLastChapter(html, slug) ?? 0;
