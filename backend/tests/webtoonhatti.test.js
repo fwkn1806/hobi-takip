@@ -7,6 +7,7 @@ const page = (slug, last, names = []) => `<script type="application/ld+json">{"@
 
 test('seri sayfasından son bölüm ve diğer adlar okunur', () => {
   assert.deepEqual(parseSeries(page('hua', '192', ['화산귀환', 'Mount &amp; Hua', '']), 'hua'), { last: 192, names: ['화산귀환', 'Mount & Hua'] });
+  assert.deepEqual(parseSeries(page('a', '3-5', ['북검전기 / Legend of the Northern Blade', 'Fate/Zero']), 'a'), { last: 3.5, names: ['북검전기', 'Legend of the Northern Blade', 'Fate/Zero'] });
   assert.deepEqual(parseSeries('<script type="application/ld+json">{bozuk</script>', 'hua'), { last: null, names: [] });
 });
 

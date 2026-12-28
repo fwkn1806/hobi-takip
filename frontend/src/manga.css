@@ -170,6 +170,7 @@ body.is-manga { color-scheme: dark; background: #0e1626; }
 
 .manga .tr { color: #f0b9a4; }
 .series-tr { margin-top: -6px; font-weight: 600; color: #f0b9a4; }
+.series-tr-source { margin-top: -8px; font-size: .875rem; }
 
 /* Keşfet: yeni bölümler */
 .news { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px; justify-items: start; }

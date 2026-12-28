@@ -4,7 +4,7 @@ import { findMine, searchSeries } from './catalog.js';
 import { kindChips } from './manga-catalog.js';
 import { errorText, openSeries, seriesCard } from './manga-series.js';
 import { byDay, timeAgo } from './manga-stats.js';
-import { turkishOf, turkishShort } from './turkish.js';
+import { TURKISH_SOURCES, turkishOf, turkishShort } from './turkish.js';
 
 const fmt = new Intl.NumberFormat('tr-TR');
 const STALE = 10 * 60e3;
@@ -61,7 +61,7 @@ export function createDiscover(nav) {
     news.replaceChildren(
       ...byDay(list.slice(0, shown)).map(([label, events]) => h('section', {}, h('h2', {}, label), h('ul', { class: 'news-list' }, events.map(eventRow)))),
       list.length > shown ? h('button', { type: 'button', class: 'line-btn', onclick: () => { shown += 30; drawNews(); } }, 'Daha fazla göster') : '',
-      h('p', { class: 'credit' }, `${checked} Bölüm sayıları: `, h('a', { href: 'https://mangabaka.org', target: '_blank', rel: 'noopener' }, 'MangaBaka'), '. Türkçe çeviriler: Okutoon.'));
+      h('p', { class: 'credit' }, `${checked} Bölüm sayıları: `, h('a', { href: 'https://mangabaka.org', target: '_blank', rel: 'noopener' }, 'MangaBaka'), `. Türkçe çeviriler: ${TURKISH_SOURCES}.`));
   }
 
   function drawTrend() {

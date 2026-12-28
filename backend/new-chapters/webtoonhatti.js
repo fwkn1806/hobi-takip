@@ -9,6 +9,10 @@ const MAX_DETAILS = 150;
 const AI = 'yapay-zeka-ceviri';
 const MARTIAL = 'dovus-sanatlari';
 
+// Site bazen bütün adları tek satırda "/" ile ayırarak verir.
+const splitNames = (names) => [...new Set(names.flatMap((n) => n.split(/\s+\/\s+|[|;\n]/)).map((n) => n.trim()))]
+  .filter((n) => n && n.length <= 150).slice(0, 15);
+
 /** Seri sayfasından: { last: son bölüm ya da null, names: diğer adlar } */
 export function parseSeries(html, slug) {
   let names = [];
@@ -20,8 +24,7 @@ export function parseSeries(html, slug) {
       // Bozuk veri: seri yalnızca kendi adıyla eşleşir.
     }
   }
-  names = [...new Set(names.filter((n) => typeof n === 'string').map(decode))].filter((n) => n && n.length <= 150).slice(0, 12);
-  return { last: parseLastChapter(html, slug), names };
+  return { last: parseLastChapter(html, slug), names: splitNames(names.filter((n) => typeof n === 'string').map(decode)) };
 }
 
 /**
@@ -44,7 +47,7 @@ export async function collectWebtoonHatti(previous, seriesList, get, wait, now) 
       const old = previous?.list?.[s.slug];
       if (old?.[3] !== s.modified) waiting.add(s.slug);
       if (s.manga_genre?.includes(genreId(MARTIAL))) martial.add(s.slug);
-      list[s.slug] = [decode(s.title.rendered), 0, old?.[2] ?? null, s.modified, old?.[4] ?? [], s.manga_genre?.includes(genreId(AI)) ? 1 : 0];
+      list[s.slug] = [decode(s.title.rendered), 0, old?.[2] ?? null, s.modified, splitNames(old?.[4] ?? []), s.manga_genre?.includes(genreId(AI)) ? 1 : 0];
     }
     if (batch.length < PAGE) break;
   }

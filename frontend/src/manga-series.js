@@ -1,6 +1,6 @@
 import { h } from './dom.js';
 import { KINDS, TYPES } from './model.js';
-import { turkishOf, turkishReady, turkishShort } from './turkish.js';
+import { turkishOf, turkishReady, turkishShort, turkishSource } from './turkish.js';
 import { catalogFields, chaptersOf, findMine, getSeries, plainText, PUBLISHING, tagLabels } from './catalog.js';
 
 const fmt = new Intl.NumberFormat('tr-TR');
@@ -67,7 +67,8 @@ export function openSeries(series, nav) {
       h('div', { class: 'series-head' },
         h('h2', { id: 'series-title' }, s.title),
         h('p', { class: 'series-facts' }, [KINDS[s.type], PUBLISHING[s.status], chapters && `${fmt.format(chapters)} bölüm`, s.year].filter(Boolean).join(', ')),
-        turkishReady() && h('p', { class: 'series-tr' }, turkish ? `${turkishShort(turkish)} (Okutoon)` : 'Okutoon’da Türkçesi bulunamadı'),
+        turkishReady() && h('p', { class: 'series-tr' }, turkish ? turkishShort(turkish) : 'Türkçesi bulunamadı'),
+        turkish?.found.map((f) => h('p', { class: 'series-tr-source' }, turkishSource(f))),
         s.authors?.length ? h('p', { class: 'series-by' }, catalogFields(s).creator) : null),
       h('div', { class: 'series-text' },
         choices(s),

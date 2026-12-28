@@ -1,44 +1,63 @@
-// Türkçe çevirilerin bölüm sayıları. Dosyayı backend/new-chapters/turkish.js üretir.
+// Türkçe çevirilerin bölüm sayıları. Dosyaları backend/new-chapters üretir, her kaynağın kendi dosyası vardır.
 import { indexTitles, nameKeys } from './titles.js';
 
 const fmt = new Intl.NumberFormat('tr-TR');
 const STALE = 10 * 60e3;
-let data = null; // { list: { slug: [ad, adet, son bölüm (bilinmiyorsa null ya da 0)] }, links: { katalog no: slug } }
-let byKey = new Map();
+// data: { list: { slug: [ad, adet, son bölüm (bilinmiyorsa null ya da 0), zaman, diğer adlar, yapay zekâ çevirisi mi] }, links: { katalog no: slug } }
+const sources = [
+  { name: 'Okutoon', file: 'turkish.json', data: null, byKey: new Map() },
+  { name: 'Webtoon Hattı', file: 'turkish-webtoonhatti.json', data: null, byKey: new Map() },
+];
+export const TURKISH_SOURCES = sources.map((s) => s.name).join(' ve ');
 let loadedAt = 0;
 
-export function setTurkish(next) {
-  data = next;
-  byKey = indexTitles(next.list);
+export function setTurkish(name, data) {
+  const source = sources.find((s) => s.name === name);
+  source.data = data;
+  source.byKey = indexTitles(data.list);
 }
 
-/** Yeni veri geldiyse true döner. Okunamazsa site Türkçe bilgisi olmadan çalışır. */
-export async function loadTurkish() {
-  if (Date.now() - loadedAt < STALE) return false;
-  loadedAt = Date.now();
+async function load({ name, file }) {
   try {
-    const res = await fetch('./data/turkish.json', { cache: 'no-cache' });
+    const res = await fetch(`./data/${file}`, { cache: 'no-cache' });
     if (!res.ok || res.headers.get('content-type')?.includes('html')) return false;
-    setTurkish(await res.json());
+    setTurkish(name, await res.json());
     return true;
   } catch (e) {
-    console.warn('Türkçe bölümler yüklenemedi.', e);
+    console.warn(`${name} bölümleri yüklenemedi.`, e);
     return false;
   }
 }
 
-export const turkishReady = () => Object.keys(data?.list ?? {}).length > 0;
+/** Yeni veri geldiyse true döner. Okunamayan kaynak atlanır. */
+export async function loadTurkish() {
+  if (Date.now() - loadedAt < STALE) return false;
+  loadedAt = Date.now();
+  return (await Promise.all(sources.map(load))).some(Boolean);
+}
 
-/** Katalog serisi ya da kendi kaydın için: { chapter, exact }. exact değilse sayı son bölüm değil, bölüm adedidir. */
+export const turkishReady = () => sources.some((s) => Object.keys(s.data?.list ?? {}).length > 0);
+
+/**
+ * Katalog serisi ya da kendi kaydın için: { chapter, exact, found }. exact değilse sayı son bölüm değil, bölüm adedidir.
+ * chapter en ileride olan kaynağındır, found her kaynağı ayrı verir: [{ name, chapter, exact, ai }]
+ */
 export function turkishOf(s) {
-  if (!data) return null;
   const id = s.source?.startsWith?.('mangabaka:') ? s.source.slice(10) : s.id;
-  const slug = data.links[id] ?? byKey.get(nameKeys(s).find((k) => byKey.has(k)));
-  const found = data.list[slug];
-  return found ? { chapter: found[2] || found[1], exact: found[2] > 0 } : null;
+  const keys = nameKeys(s);
+  const found = sources.flatMap(({ name, data, byKey }) => {
+    const [, count, last, , , ai] = data?.list[data.links[id] ?? byKey.get(keys.find((k) => byKey.has(k)))] ?? [];
+    return last || count ? [{ name, chapter: last || count, exact: last > 0, ai: Boolean(ai) }] : [];
+  });
+  if (!found.length) return null;
+  found.sort((a, b) => b.chapter - a.chapter || b.exact - a.exact);
+  return { chapter: found[0].chapter, exact: found[0].exact, found };
 }
 
 export const turkishShort = (t) => (t.exact ? `Türkçe ${fmt.format(t.chapter)}.\u00a0bölümde` : `Türkçe ${fmt.format(t.chapter)}\u00a0bölüm`);
+
+/** Tek kaynağın satırı: "Okutoon: 342. bölüm" */
+export const turkishSource = (f) => `${f.name}: ${fmt.format(f.chapter)}${f.exact ? '.' : ''}\u00a0bölüm${f.ai ? ', yapay zekâ çevirisi' : ''}`;
 
 /** Okuduğun seri için: kaldığın yere göre kaç Türkçe bölüm seni bekliyor. */
 export function turkishFor(t, progress) {

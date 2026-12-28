@@ -3,6 +3,7 @@ import { KINDS } from './model.js';
 import { PUBLISHING, searchSeries, searchTags, SORTS } from './catalog.js';
 import { GENRES, tagName, THEMES } from './manga-tags.js';
 import { errorText, openSeries, seriesCard } from './manga-series.js';
+import { TURKISH_SOURCES } from './turkish.js';
 
 const fmt = new Intl.NumberFormat('tr-TR');
 const QUICK = ['Murim', 'martial_arts', 'Cultivation', 'Weak to Strong', 'Reincarnation', 'Revenge'];
@@ -175,7 +176,7 @@ export function createCatalog(nav) {
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Çeşit' }, kindChips(state.kinds, () => { remember(); reload(); })),
     h('div', {}, quick, panel),
     results,
-    h('p', { class: 'credit' }, 'Seri bilgileri ve kapaklar: ', h('a', { href: 'https://mangabaka.org', target: '_blank', rel: 'noopener' }, 'MangaBaka'), ' ve kaynakları (AniList, MyAnimeList, MangaUpdates). Türkçe bölüm sayıları: Okutoon.'));
+    h('p', { class: 'credit' }, 'Seri bilgileri ve kapaklar: ', h('a', { href: 'https://mangabaka.org', target: '_blank', rel: 'noopener' }, 'MangaBaka'), ' ve kaynakları (AniList, MyAnimeList, MangaUpdates). Türkçe bölüm sayıları: ', TURKISH_SOURCES, '.'));
   drawSort();
   drawTags();
 
