@@ -419,6 +419,9 @@ let route = readRoute();
 let home;
 let manga;
 let games;
+// Sekmedeki simge açık sayfaya göre değişir.
+const tabIcon = document.querySelector('link[rel=icon]');
+const ICONS = { kitap: './icon-manga.svg', oyun: './icon-oyun.svg', muzik: './icon-muzik.svg' };
 const themeColors = [...document.querySelectorAll('meta[name=theme-color]')].map((el) => [el, el.content]);
 
 function render() {
@@ -430,6 +433,8 @@ function render() {
   document.body.classList.toggle('is-manga', onManga);
   document.body.classList.toggle('is-oyun', onGames);
   for (const [el, color] of themeColors) el.content = onGames ? '#f4652f' : onHome || onManga ? '#22355f' : color;
+  const icon = (!onHome && route !== 'istatistik' && ICONS[state.type]) || './icon.svg';
+  if (tabIcon.getAttribute('href') !== icon) tabIcon.setAttribute('href', icon);
   if (!onManga) manga?.leave();
   if (!onGames) games?.leave();
   if (onHome) {
