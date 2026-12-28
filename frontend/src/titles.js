@@ -7,20 +7,27 @@ export function titleKey(title) {
   return (rest.length ? rest : words).join('');
 }
 
-/** Serinin bütün adları, önce ana adlar. Kısa takma adlar başka seriyle karışmasın diye alınmaz. */
+// Kısa takma adlar başka seriyle karışabilir; Çince adlar ise az harfle de ayırt edicidir.
+const distinct = (key) => key.length >= 7 || (key.length >= 4 && /^\p{Script=Han}+$/u.test(key));
+
+/** Serinin bütün adları, önce ana adlar. */
 export function nameKeys(s) {
   const main = [s.title, s.alt, s.romanized_title, s.native_title].filter(Boolean).map(titleKey);
-  const other = [...Object.values(s.secondary_titles ?? {}).flat(), ...(s.titles ?? [])].map((t) => titleKey(t?.title ?? '')).filter((k) => k.length >= 7);
+  const other = [...Object.values(s.secondary_titles ?? {}).flat(), ...(s.titles ?? [])].map((t) => titleKey(t?.title ?? '')).filter(distinct);
   return [...new Set([...main, ...other])].filter(Boolean);
 }
 
-/** Türkçe listeyi ada göre dizinler: anahtar → slug. Aynı adda iki seri varsa bölümü çok olan kalır. */
+/** Türkçe listeyi ada göre dizinler: anahtar → slug. Asıl adlar öncedir; aynı adda iki seri varsa bölümü çok olan kalır. */
 export function indexTitles(list) {
-  const byKey = new Map();
-  for (const [slug, [title, count]] of Object.entries(list)) {
-    for (const key of [titleKey(title), titleKey(slug.replace(/-/g, ' '))]) {
-      if (key && (list[byKey.get(key)]?.[1] ?? 0) < count) byKey.set(key, slug);
-    }
+  const main = new Map();
+  const other = new Map();
+  const chapters = (slug) => list[slug][2] || list[slug][1];
+  const add = (map, key, slug) => {
+    if (key && (!map.has(key) || chapters(map.get(key)) < chapters(slug))) map.set(key, slug);
+  };
+  for (const [slug, [title, , , , names]] of Object.entries(list)) {
+    for (const name of [title, slug.replace(/-/g, ' ')]) add(main, titleKey(name), slug);
+    for (const key of (names ?? []).map(titleKey).filter(distinct)) add(other, key, slug);
   }
-  return byKey;
+  return new Map([...other, ...main]);
 }

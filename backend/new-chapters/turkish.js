@@ -8,7 +8,8 @@ const MAX_PAGES = 150;
 const MAX_DETAILS = 30;
 
 const entities = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
-const decode = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&(\w+);/g, (m, n) => entities[n] ?? m).trim();
+/** HTML'deki &amp;, &#8217; gibi yazımları harfe çevirir. */
+export const decode = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&(\w+);/g, (m, n) => entities[n] ?? m).trim();
 const number = (s) => Number(s.replace(/\./g, ''));
 
 /** Liste sayfasındaki seriler: [{ slug, title, count }]. count, sitede bulunan bölüm adedidir. */
@@ -22,7 +23,7 @@ export function parseListing(html) {
 
 /** Seri sayfasındaki "Son bölüm" düğmesinin numarası; ara bölümler "bolum-12-5" biçimindedir. */
 export function parseLastChapter(html, slug) {
-  const link = html.match(new RegExp(`<a href="/${slug}/bolum-(\\d+)(?:-(\\d+))?"[^>]*title="Son bölüm"`));
+  const link = html.match(new RegExp(`<a href="[^"]*/${slug}/bolum-(\\d+)(?:-(\\d+))?/?"[^>]*title="Son bölüm"`));
   return link ? Number(link[2] ? `${link[1]}.${link[2]}` : link[1]) : null;
 }
 

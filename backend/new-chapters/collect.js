@@ -6,6 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { compare } from './events.js';
 import { collectTurkish } from './turkish.js';
+import { collectWebtoonHatti } from './webtoonhatti.js';
 import { THEMES } from '../../frontend/src/manga-tags.js';
 
 const SITE = process.env.SITE_URL ?? 'https://fwkn1806.github.io/hobi-takip/';
@@ -58,7 +59,9 @@ const out = process.argv[2];
 if (!out) throw new Error('Çıktı klasörünü yaz: node collect.js <klasör>');
 
 // Önceki durum okunamazsa durur; yoksa birikmiş liste boş dosyayla silinirdi.
-const [counts, published, oldTurkish] = await Promise.all(['chapter-counts.json', 'new-chapters.json', 'turkish.json'].map(previousFile));
+const [counts, published, oldTurkish, oldHatti] = await Promise.all(
+  ['chapter-counts.json', 'new-chapters.json', 'turkish.json', 'turkish-webtoonhatti.json'].map(previousFile),
+);
 let state = { counts: counts ?? {}, events: published?.events ?? [] };
 let checkedAt = published?.checkedAt ?? null;
 let catalog = [];
@@ -73,18 +76,35 @@ try {
   console.warn(`Katalog okunamadı, eski liste korunuyor. ${e.message}`);
 }
 
-let turkish = oldTurkish ?? { checkedAt: null, full: false, list: {}, links: {} };
-try {
-  if (catalog.length) {
-    const { left, ...next } = await collectTurkish(oldTurkish, catalog, (url) => get(url, 'text'), wait, Date.now());
-    turkish = next;
-    console.log(`Türkçe: ${Object.keys(next.list).length} seri, ${Object.keys(next.links).length} tanesi izlenenlerle eşleşti, ${left} serinin son bölümü sonraki sefere kaldı.`);
-  }
-} catch (e) {
-  console.warn(`Türkçe bölümler okunamadı, eski bilgi korunuyor. ${e.message}`);
+// Türkçe kaynaklar. Biri okunamazsa eski bilgisi kalır, diğeri etkilenmez.
+async function readOkutoon() {
+  const { left, ...next } = await collectTurkish(oldTurkish, catalog, (url) => get(url, 'text'), wait, Date.now());
+  console.log(`Okutoon: ${Object.keys(next.list).length} seri, ${Object.keys(next.links).length} tanesi izlenenlerle eşleşti, ${left} serinin son bölümü sonraki sefere kaldı.`);
+  return next;
 }
+
+async function readWebtoonHatti() {
+  const { problem, ...next } = await collectWebtoonHatti(oldHatti, catalog, get, wait, Date.now());
+  console.log(`Webtoon Hattı: ${Object.keys(next.list).length} seri, ${Object.keys(next.links).length} tanesi izlenenlerle eşleşti, ${next.waiting.length} serinin sayfası sonraki sefere kaldı.${problem ? ` Yarıda kaldı: ${problem}` : ''}`);
+  return next;
+}
+
+async function orOld(name, read, old) {
+  try {
+    if (catalog.length) return await read();
+  } catch (e) {
+    console.warn(`${name} okunamadı, eski bilgi korunuyor. ${e.message}`);
+  }
+  return old ?? { checkedAt: null, list: {}, links: {} };
+}
+
+const [turkish, hatti] = await Promise.all([
+  orOld('Okutoon', readOkutoon, oldTurkish),
+  orOld('Webtoon Hattı', readWebtoonHatti, oldHatti),
+]);
 
 await mkdir(out, { recursive: true });
 await writeFile(join(out, 'chapter-counts.json'), JSON.stringify(state.counts));
 await writeFile(join(out, 'turkish.json'), JSON.stringify(turkish));
+await writeFile(join(out, 'turkish-webtoonhatti.json'), JSON.stringify(hatti));
 await writeFile(join(out, 'new-chapters.json'), JSON.stringify({ checkedAt, events: state.events }));
