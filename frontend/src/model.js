@@ -1,3 +1,5 @@
+import { foldText } from './titles.js';
+
 // Anahtarlar (kitap, oyun, muzik) veritabanında ve güvenlik kurallarında kayıtlı iç adlardır;
 // ekranda görünen ad label, adres çubuğundaki ad slug alanındadır. "kitap" bugün mangayı tutar.
 export const TYPES = {
@@ -73,14 +75,12 @@ export function normalizeItem(raw) {
   };
 }
 
-const fold = (s) => s.toLocaleLowerCase('tr');
-
 export function filterItems(items, { type = 'all', status = 'all', query = '', sort = 'new' } = {}) {
-  const q = fold(query.trim());
+  const q = foldText(query.trim());
   const out = items.filter((i) =>
     (type === 'all' || i.type === type) &&
     (status === 'all' || i.status === status) &&
-    (!q || fold(`${i.title} ${i.creator} ${i.genre}`).includes(q)));
+    (!q || foldText(`${i.title} ${i.creator} ${i.genre}`).includes(q)));
   const byTitle = (a, b) => a.title.localeCompare(b.title, 'tr');
   const sorts = {
     new: (a, b) => b.createdAt - a.createdAt || byTitle(a, b),

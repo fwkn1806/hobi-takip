@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { catalogFields, findMine, locatePage, pageRange, plainText, searchParams } from '../src/catalog.js';
+import { catalogFields, findMine, locatePage, missingFields, pageRange, plainText, searchParams } from '../src/catalog.js';
 import { byDay, timeAgo } from '../src/manga-stats.js';
 import { normalizeItem } from '../src/model.js';
 
@@ -34,6 +34,12 @@ test('katalogdan gelen seri geçerli bir kayda dönüşür', () => {
   assert.deepEqual([item.title, item.creator, item.genre, item.total, item.progress, item.source, item.kind, item.cover, item.tags],
     ['Nano Machine', 'Geobalhan, Geumgangbulgoe', 'Dövüş sanatları', null, 12, 'mangabaka:145', 'manhwa', 'https://k.test/2', ['Murim', 'Wuxia', 'martial_arts', 'action']]);
   assert.equal(catalogFields({ ...nano, status: 'completed' }).total, 343);
+});
+
+test('elle eklenen kaydın yalnızca eksikleri katalogdan dolar', () => {
+  const fields = missingFields({ title: 'Benim adım', creator: 'Ben yazdım', genre: '', total: null, progress: 3 }, nano);
+  assert.deepEqual([fields.creator, fields.genre, fields.source, fields.kind, fields.total], ['Ben yazdım', 'Dövüş sanatları', 'mangabaka:145', 'manhwa', null]);
+  assert.equal('title' in fields || 'progress' in fields || 'status' in fields, false);
 });
 
 test('seri listende numarasıyla ya da adıyla bulunur', () => {

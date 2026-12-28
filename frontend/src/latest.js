@@ -2,17 +2,19 @@
 import { chaptersOf, getSeries, searchSeries } from './catalog.js';
 import { KINDS } from './model.js';
 import { nameKeys, titleKey } from './titles.js';
-import { turkishOf } from './turkish.js';
+import { catalogIdOf, turkishOf } from './turkish.js';
 
 const STORE = 'hobi-takip:son-bolumler';
 const FRESH = 12 * 36e5;
 // Katalog yeni bölümü birkaç gün geç yazabilir; bu kadar fazlası "yeni çıktı" denerek kaydedilebilir.
 export const SLACK = 5;
 const MAX_LOOKUPS = 40;
+const DAY = 864e5;
 
 let counts = {}; // İzlenen serilerin sayıları: { katalog no: bölüm }. Üç saatte bir yenilenen dosyadan gelir.
 let countsAt = 0;
-// Tek tek sorulan seriler: { anahtar: { id, n, at, free: sınır kapalı mı, no: "bu seri değil" mi dendi } }
+// Tek tek sorulan seriler: { anahtar: { id, n, at, free: sınır kapalı mı, no: "bu seri değil" mi dendi, tried: kapağı en son ne zaman arandı,
+// up: { from, at } son arttığı an } }
 let known = {};
 try {
   known = JSON.parse(localStorage.getItem(STORE)) ?? {};
@@ -64,9 +66,45 @@ export async function findSeries(item, signal) {
     const key = titleKey(item.title);
     const { list } = await searchSeries({ query: item.title, kinds: Object.keys(KINDS), sort: 'popularity_asc', limit: 20 }, signal);
     series = list.find((s) => nameKeys(s).includes(key)) ?? null;
+    const id = !series && catalogIdOf(item.title);
+    if (id) series = await getSeries(id);
   }
-  remember(item, { id: series?.id ?? null, n: series ? chaptersOf(series) : null, at: Date.now() });
+  const n = series ? chaptersOf(series) : null;
+  const before = known[keyOf(item)]?.n;
+  remember(item, { id: series?.id ?? null, n, at: Date.now(), ...(before && n > before && { up: { from: before, at: Date.now() } }) });
   return series;
+}
+
+// Katalog dakikada 30 aramaya izin veriyor; arka arkaya sorular sıraya girer.
+let turn = Promise.resolve();
+function inTurn(ask, pause) {
+  const mine = turn.then(ask);
+  turn = mine.catch(() => {}).then(() => new Promise((done) => setTimeout(done, pause)));
+  return mine;
+}
+
+/** Elle eklenmiş, kapağı henüz aranmamış kayıt mı? Bulunamayan seri bir ay boyunca yeniden sorulmaz. */
+export function needsMatch(item) {
+  const k = known[keyOf(item)];
+  return !item.source && !k?.no && !(Date.now() - k?.tried < 30 * DAY);
+}
+
+/** Kaydın katalogdaki serisini sırayla arar; bulunamazsa null döner ve bunu hatırlar. */
+export async function matchSeries(item) {
+  const id = known[keyOf(item)]?.id;
+  const series = await inTurn(() => (id ? getSeries(id) : findSeries(item)), id ? 400 : 2100);
+  if (!series) remember(item, { tried: Date.now() });
+  return series;
+}
+
+/** Toplayıcının izlemediği serilerinde bu cihazın gördüğü yeni bölümler, Keşfet'teki olaylarla aynı biçimde. */
+export function ownNews(items, now = Date.now()) {
+  return items.flatMap((item) => {
+    const { n, up } = known[item.source] ?? {};
+    const id = idOf(item);
+    if (!item.source || !up || counts[id] || now - up.at > 14 * DAY) return [];
+    return [{ id: Number(id), title: item.title, kind: item.kind, cover: item.cover, genres: [], tags: item.tags, from: up.from, chapter: n, at: up.at, own: true }];
+  });
 }
 
 async function loadCounts() {
@@ -92,9 +130,8 @@ export async function loadLatest(items, onFresh) {
     if (await loadCounts()) onFresh();
     const missing = items.filter((i) => !isFree(i) && !known[keyOf(i)]?.no && !counts[idOf(i)] && !(Date.now() - known[keyOf(i)]?.at < FRESH));
     for (const item of missing.slice(0, MAX_LOOKUPS)) {
-      await findSeries(item);
+      await inTurn(() => findSeries(item), item.source ? 400 : 2100);
       if (lastChapter(item)) onFresh();
-      await new Promise((done) => setTimeout(done, item.source ? 400 : 2100)); // Katalog dakikada 30 aramaya izin veriyor.
     }
   } catch (e) {
     // Katalog yanıt vermiyorsa zorlanmaz; sekme yeniden açılınca kaldığı yerden sürer.

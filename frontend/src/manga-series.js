@@ -26,7 +26,7 @@ export function seriesCard(series, items, open) {
     h('span', { class: 'cover-art' }, coverOf(series, 190), mine && h('span', { class: 'mine-seal' }, STATUS[mine.status])),
     h('strong', {}, series.title),
     h('span', { class: 'cover-meta' }, [KINDS[series.type], chapters && `${fmt.format(chapters)}\u00a0bölüm`].filter(Boolean).join(', ')),
-    turkish && h('span', { class: 'cover-meta tr' }, turkishShort(turkish))));
+    turkish && h('span', { class: 'cover-meta tr' }, turkishShort(turkish), turkish.ai && h('span', { class: 'ai' }, 'yapay zekâ çevirisi'))));
 }
 
 /** Konusu: varsa kısa Türkçe özet, altında İngilizce tanıtım. Özeti olmayan seride tanıtım Google Çeviri'de açılabilir. */
@@ -55,9 +55,7 @@ export function openSeries(series, nav) {
         h('p', {}, 'Listende: ', h('strong', {}, STATUS[mine.status]), mine.progress ? `, ${fmt.format(mine.progress)}. bölüm` : ''),
         h('button', { type: 'button', class: 'seal-btn', onclick: () => { dialog.close(); nav.actions.edit(mine); } }, 'Düzenle'),
         !mine.source && h('button', { type: 'button', class: 'line-btn', onclick: () => {
-          // Senin yazdığın ad, tür ve bölümler kalır; yalnızca eksikler dolar.
-          const found = catalogFields(s);
-          nav.actions.enrich(mine, { source: found.source, kind: found.kind, cover: found.cover, tags: found.tags, creator: mine.creator || found.creator, genre: mine.genre || found.genre, total: mine.total ?? found.total });
+          nav.actions.enrich(mine, s);
           dialog.close();
         } }, 'Kapağını ve bilgilerini al'), close);
     }

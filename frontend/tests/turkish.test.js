@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { indexTitles } from '../src/titles.js';
-import { setTurkish, turkishFor, turkishOf, turkishShort, turkishSource } from '../src/turkish.js';
+import { catalogIdOf, setTurkish, turkishFor, turkishHuman, turkishOf, turkishShort, turkishSource } from '../src/turkish.js';
 
 const okutoon = {
   list: { 'nano-machine': ['Nano Machine', 340, 342, 1], 'crazy-demon': ['Return of the Crazy Demon', 220, 223, 1], kilic: ['Legend of the Northern Blade', 202, null, 1] },
@@ -52,4 +52,19 @@ test('Türkçe bölüm cümleleri', () => {
   assert.equal(turkishFor(t, 400), 'Türkçesi 342. bölümde, sen daha ileridesin');
   assert.equal(turkishFor({ chapter: 202, exact: false }, 5), 'Türkçesi 202 bölüm');
   assert.equal(turkishShort(t), 'Türkçe 342.\u00a0bölümde');
+});
+
+test('yapay zekâ çevirisi öndeyse belirtilir, insan çevirisinin yeri de yazılır', () => {
+  setTurkish('Okutoon', okutoon);
+  setTurkish('Webtoon Hattı', hatti);
+  const nano = turkishOf({ id: 1, title: 'Nano Machine' });
+  assert.equal(nano.ai, true);
+  assert.equal(turkishFor(nano, 340), 'Türkçesi 345. bölümde (yapay zekâ çevirisi), 5\u00a0bölüm seni bekliyor');
+  assert.equal(turkishHuman(nano), 'İnsan çevirisi 342. bölümde');
+  // Aynı bölümdelerse insan çevirisi sayılır.
+  setTurkish('Webtoon Hattı', { list: { nano: ['Nano Machine', 0, 342, 't', [], 1] }, links: {} });
+  const same = turkishOf({ id: 1, title: 'Nano Machine' });
+  assert.deepEqual([same.ai, same.human], [false, null]);
+  assert.equal(catalogIdOf('return of the crazy demon'), '49377');
+  assert.equal(catalogIdOf('Nano Machine'), null);
 });

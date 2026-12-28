@@ -1,5 +1,8 @@
 // Aynı serinin farklı yazılışlarını ve adlarını eşler. Hem site hem yeni bölüm toplayıcısı kullanır.
 
+/** Aramada büyük-küçük harf ve Türkçe ı/İ farkını yok sayar: "infinite" yazınca "Infinite" de bulunur. */
+export const foldText = (s) => s.normalize('NFKD').toLowerCase().replace(/ı/g, 'i').replace(/\p{M}+/gu, '');
+
 /** "Nano Machine!" ile "nano  machine", "The Hero Returns" ile "Hero Returns" aynı anahtarı verir. */
 export function titleKey(title) {
   const words = title.normalize('NFKD').toLowerCase().replace(/ı/g, 'i').replace(/[\p{M}'’]+/gu, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean);

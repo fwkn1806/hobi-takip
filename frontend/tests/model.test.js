@@ -39,6 +39,8 @@ test('arama Türkçe harflere uyar, filtre ve sıralama çalışır', () => {
   const names = (o) => filterItems(items, o).map((i) => i.title);
   assert.deepEqual(names({ query: 'ince' }), ['İnce Memed']);
   assert.deepEqual(names({ type: 'kitap' }), ['Çalıkuşu', 'İnce Memed']);
+  assert.deepEqual(filterItems([normalizeItem({ type: 'kitap', title: 'Infinite Mage' })], { query: 'infinite' }).length, 1);
+  assert.deepEqual(names({ query: 'CALIKUSU' }), ['Çalıkuşu']);
   assert.deepEqual(names({ sort: 'title' }), ['Celeste', 'Çalıkuşu', 'İnce Memed']);
   assert.deepEqual(names({ sort: 'rating' }), ['Celeste', 'İnce Memed', 'Çalıkuşu']);
 });

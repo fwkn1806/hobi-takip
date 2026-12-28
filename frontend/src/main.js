@@ -8,6 +8,7 @@ import { createHome } from './home.js';
 import { createManga, TABS } from './manga.js';
 import { openMangaForm } from './manga-form.js';
 import { lastChapter } from './latest.js';
+import { missingFields } from './catalog.js';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -310,13 +311,23 @@ let bumped = null;
 /** Değişikliği beklemeden gösterir, arkada kaydeder; art arda dokunuşlar üst üste sayılır. */
 function change(item, patch) {
   const next = normalizeItem({ ...item, ...patch });
-  state.items = state.items.map((i) => (i.id === next.id ? next : i));
-  bumped = next.id;
-  render();
+  // Yalnızca bölüm değişince sayı kısa bir an büyür.
+  bumped = Object.hasOwn(patch, 'progress') ? next.id : null;
   clearTimeout(change.timer);
   change.timer = setTimeout(() => { bumped = null; }, 220);
-  save([next]);
+  put([next]);
   return next;
+}
+function put(items) {
+  const next = new Map(items.map((i) => [i.id, i]));
+  state.items = state.items.map((i) => next.get(i.id) ?? i);
+  render();
+  save(items);
+}
+/** Katalogdan eklenen bilgileri geri alır; bu arada okunan bölümlere dokunmaz. */
+function unlink(before) {
+  const now = new Map(state.items.map((i) => [i.id, i]));
+  put(before.filter((i) => now.has(i.id)).map(({ id, source, kind, cover, tags, creator, genre, total }) => normalizeItem({ ...now.get(id), source, kind, cover, tags, creator, genre, total })));
 }
 const mangaActions = {
   get bumped() { return bumped; },
@@ -329,9 +340,18 @@ const mangaActions = {
     save([item]);
     toast(`“${item.title}” listene eklendi.`, { label: 'Geri al', run: () => store.remove(item.id).catch(fail) });
   },
-  enrich(item, fields) {
-    change(item, fields);
-    toast(`“${item.title}” için kapak ve bilgiler eklendi.`, { label: 'Geri al', run: () => change(item, {}) });
+  enrich(item, series) {
+    change(item, missingFields(item, series));
+    toast(`“${item.title}” için kapak ve bilgiler eklendi.`, { label: 'Geri al', run: () => unlink([item]) });
+  },
+  /** Toplu kapak getirmede tek kaydı doldurur. Kayıt bu arada silindiyse ya da bağlandıysa null döner. */
+  fill(id, series) {
+    const item = state.items?.find((i) => i.id === id && !i.source);
+    if (item) change(item, missingFields(item, series));
+    return item ?? null;
+  },
+  filled(before) {
+    toast(before.length === 1 ? `“${before[0].title}” için kapak ve bilgiler eklendi.` : `${fmt.format(before.length)} serinin kapağı ve bilgileri eklendi.`, { label: 'Geri al', run: () => unlink(before) });
   },
   step(item, by) {
     // 10,5 gibi ara bölümlerden sonra tam sayıya döner.

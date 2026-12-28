@@ -1,5 +1,6 @@
 import { coverImg } from './cover.js';
 import { h } from './dom.js';
+import { ownNews } from './latest.js';
 import { KINDS } from './model.js';
 import { findMine, searchSeries } from './catalog.js';
 import { kindChips } from './manga-catalog.js';
@@ -50,8 +51,8 @@ export function createDiscover(nav) {
       h('span', { class: 'news-text' },
         h('strong', {}, e.title),
         h('span', { class: 'news-chapter' }, chapters),
-        h('span', { class: 'news-meta' }, lang === 'tr' ? `${KINDS[e.kind]}, ${e.site}${e.ai ? ', yapay zekâ çevirisi' : ''}` : `${KINDS[e.kind]}, ${timeAgo(e.at)}`),
-        turkish && h('span', { class: 'news-meta tr' }, turkishShort(turkish)),
+        h('span', { class: 'news-meta' }, lang === 'tr' ? `${KINDS[e.kind]}, ${e.site}${e.ai ? ', yapay zekâ çevirisi' : ''}` : `${KINDS[e.kind]}, ${e.own ? 'listenden' : timeAgo(e.at)}`),
+        turkish && h('span', { class: 'news-meta tr' }, turkishShort(turkish), turkish.ai && ', yapay zekâ çevirisi'),
         mine && h('span', { class: 'news-mine' }, mine.status === 'active' ? `Sen ${fmt.format(mine.progress ?? 0)}. bölümdesin` : 'Listende'))));
   }
 
@@ -59,7 +60,8 @@ export function createDiscover(nav) {
     const feed = feeds[lang];
     if (feed?.error) { news.replaceChildren(h('p', { class: 'blank' }, 'Yeni bölümler yüklenemedi. Bağlantını kontrol edip sayfayı yenile.')); return; }
     if (!feed) { news.replaceChildren(h('p', { class: 'blank' }, 'Yeni bölümler geliyor…')); return; }
-    const found = feed.events.filter(matches);
+    const events = lang === 'tr' ? feed.events : [...feed.events, ...ownNews(items)].sort((a, b) => b.at - a.at);
+    const found = events.filter(matches);
     const list = lang === 'tr' ? oneRowPerSeries(found) : found;
     const checked = feed.checkedAt ? `Birkaç saatte bir yenilenir, son bakış ${timeAgo(feed.checkedAt)}.` : '';
     if (!list.length) {

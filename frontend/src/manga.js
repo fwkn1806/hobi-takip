@@ -69,7 +69,7 @@ export function createManga(actions) {
       open = tab;
       for (const [k, a] of Object.entries(links)) k === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
       loadTurkish().then((fresh) => { if (fresh) redraw(); });
-      if (tab === 'serilerim') loadLatest(list.filter((i) => i.status === 'active'), redraw);
+      if (tab !== 'seriler') loadLatest(list.filter((i) => i.status === 'active'), redraw);
       if (views[tab].open) { views[tab].open(); views[tab].update(list); }
       main.replaceChildren(views[tab].el);
     },

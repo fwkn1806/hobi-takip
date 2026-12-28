@@ -94,6 +94,12 @@ export function catalogFields(s) {
   };
 }
 
+/** Elle eklenen kayda katalogdaki seriden eklenecekler. Senin yazdığın ad, tür ve bölümler kalır; yalnızca eksikler dolar. */
+export function missingFields(item, series) {
+  const { source, kind, cover, tags, creator, genre, total } = catalogFields(series);
+  return { source, kind, cover, tags, creator: item.creator || creator, genre: item.genre || genre, total: item.total ?? total };
+}
+
 /** Seri listende varsa kaydını bulur: önce katalog numarasıyla, yoksa adıyla. */
 export function findMine(items, s) {
   const bySource = items.find((i) => i.source === `mangabaka:${s.id}`);
