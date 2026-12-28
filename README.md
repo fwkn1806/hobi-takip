@@ -11,6 +11,7 @@ Site: https://fwkn1806.github.io/hobi-takip/
 | `frontend/` | Arayüz: raf, istatistik, kayıt formu | GitHub Pages |
 | `backend/` | Firestore güvenlik kuralları, Firebase ayarları ve testleri | Firebase (giriş ve veritabanı) |
 | `backend/new-chapters/` | Yeni bölümleri bulan toplayıcı | GitHub Actions (üç saatte bir) |
+| `backend/games/` | Steam kitaplığını ve oyun kataloğunu alan toplayıcı | GitHub Actions (üç saatte bir) |
 
 Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Kayıt alanları iki yerde tanımlıdır: `frontend/src/model.js` ve `backend/firestore.rules`. Yeni bir alan eklerken ikisini birlikte değiştir; backend testleri uyumlarını denetler. Veritabanındaki iç adlar `kitap` (manga), `oyun` (video oyunu) ve `muzik`; ekranda görünen adlar `model.js` içindeki `label` alanındadır.
 
@@ -35,6 +36,27 @@ Seri bilgileri, kapaklar ve bölüm sayıları [MangaBaka](https://mangabaka.org
 
 GitHub, 60 gün hiç değişiklik yapılmayan açık repolarda zamanlanmış işleri durdurur. Keşfet yenilenmez olursa **Actions** sekmesinden "Siteyi yayınla" işini yeniden aç.
 
+## Video oyunu sayfası
+
+Her oyun bir koleksiyon kartı (`games-card.js`). Oynananlar masada, sıradakiler destede, bitenler albümde durur (`games.js`); bu, kaydın durumudur. Kurallar `games-model.js` içindedir:
+
+- **Sonu olan oyun** oynanan saatin oyunun süresine oranı kadar renklenir, bitince altın kenarlı olur. Süresi bilinmiyorsa kart yine renklenir ama yüzde yazmaz.
+- **Sonu olmayan oyun** her 100 saatte bir seviye atlar; 2, 4 ve 7. seviyede kenarı bronz, gümüş ve altın olur.
+- Oyunun nerede oynandığı ve sonunun olmadığı kaydın etiketlerinde durur (`steam`, `telefon`, `diger`, `sonsuz`). Saat `progress`, süre `total` alanındadır.
+
+Bağlantıların adımları sitede **Bağlantılar** penceresinde yazar (`games-links.js`). Hiçbiri zorunlu değildir; anahtarlar GitHub'da **Settings > Secrets and variables > Actions** altında durur:
+
+| Ad | Ne işe yarar |
+|---|---|
+| `STEAM_API_KEY`, `STEAM_PROFIL`, `HOBI_KODU` | Steam kitaplığın, saatlerin ve oyun araması |
+| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | IGDB: telefon oyunlarının kapakları, oyunların kaç saat sürdüğü |
+
+- **Steam** (`backend/games/steam.js`): saatler her yayında yenilenir, kartı olan oyunlarda yalnızca ileri gider. Repo ve site herkese açık olduğu için kitaplık `data/steam.json` içinde şifreli durur (`frontend/src/lock.js`). Kilidi `HOBI_KODU` açar; site onu giriş yapan hesabın numarasından üretir ve yalnızca hesabın sahibine gösterir. Toplayıcının kayıtlarına oyun adı ya da sayısı yazma, Actions kayıtları da herkese açıktır.
+- **Play Store**: Google kullanıcının oyunlarını veren bir bağlantı sunmaz. Google Takeout'tan inen dosya tarayıcıda okunur (`zip.js`) ve o cihazda kalır; oynama süresi içinde yoktur.
+- **IGDB** (`backend/games/igdb.js`): arama listesi ve süreler günde bir yenilenir.
+
+Oyun adları, kapakları ve etiketleri Steam ile [IGDB](https://www.igdb.com)'den gelir. Steam verisi [Steam Web API koşullarına](https://steamcommunity.com/dev/apiterms) bağlıdır: anahtar gizli kalır, kimseyle paylaşılmaz. Bu site Valve ile bağlantılı değildir.
+
 ## Frontend
 
 [Node.js](https://nodejs.org) 22.12 veya üstü gerekir.
@@ -46,7 +68,7 @@ npm run dev     # bilgisayarında çalıştırır
 npm test        # kayıt ve istatistik hesapları
 ```
 
-Her push'tan sonra ve üç saatte bir GitHub Actions testleri çalıştırır, yeni bölümleri toplar ve siteyi yayınlar.
+Her push'tan sonra ve üç saatte bir GitHub Actions testleri çalıştırır, yeni bölümleri ve oyunları toplar, siteyi yayınlar.
 
 ## Backend
 
@@ -54,6 +76,7 @@ Her push'tan sonra ve üç saatte bir GitHub Actions testleri çalıştırır, y
 cd backend
 npm install
 npm run test:chapters   # yeni bölüm hesapları
+npm run test:games      # Steam ve IGDB toplayıcısı
 npm run test:rules      # güvenlik kuralları (Java 25 gerekir)
 ```
 

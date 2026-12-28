@@ -21,7 +21,7 @@ function createLocalStore() {
     mode: 'local',
     start(handlers) {
       onItems = handlers.onItems;
-      handlers.onUser({ name: null });
+      handlers.onUser({ id: 'deneme', name: null });
       onItems(read());
       addEventListener('storage', (e) => { if (e.key === KEY) onItems(read()); });
     },
@@ -60,7 +60,7 @@ async function createCloudStore() {
       auth.onAuthStateChanged(a, (user) => {
         stop();
         stop = () => {};
-        onUser(user ? { name: user.displayName || user.email } : null);
+        onUser(user ? { id: user.uid, name: user.displayName || user.email } : null);
         if (!user) return;
         stop = fs.onSnapshot(
           col(),

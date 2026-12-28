@@ -11,7 +11,7 @@ export const TYPES = {
   oyun: {
     slug: 'video-oyunu', label: 'Video oyunu', plural: 'Video oyunları', creator: 'Yapımcı veya platform',
     status: { planned: 'Oynanacak', active: 'Oynuyorum', done: 'Bitirdim' },
-    progress: 'Oynama süresi (saat)', total: null,
+    progress: 'Oynama süresi (saat)', total: 'Oyunun süresi (saat)',
   },
   muzik: {
     slug: 'muzik', label: 'Müzik', plural: 'Müzikler', creator: 'Sanatçı',

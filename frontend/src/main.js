@@ -7,6 +7,9 @@ import { createStore } from './store.js';
 import { createHome } from './home.js';
 import { createManga, TABS } from './manga.js';
 import { openMangaForm } from './manga-form.js';
+import { createGames } from './games.js';
+import { openGameForm } from './games-form.js';
+import { gameTags } from './games-model.js';
 import { lastChapter } from './latest.js';
 import { missingFields } from './catalog.js';
 
@@ -43,19 +46,20 @@ const save = (items) => store.save(items).then((result) => {
 }).catch(fail);
 
 /* ---------- Kayıt formu ---------- */
-const mangaForm = {
+const ownForm = {
   save(item, isNew) {
     // Kaydın ekranda hemen değişmesi için buluttan dönmesi beklenmez.
     state.items = isNew ? [...state.items, item] : state.items.map((i) => (i.id === item.id ? item : i));
     render();
     save([item]);
-    toast(isNew ? `“${item.title}” listene eklendi.` : 'Kaydedildi.');
+    toast(isNew ? `“${item.title}” ${item.type === 'oyun' ? PLACED[item.status] : 'listene eklendi'}.` : 'Kaydedildi.');
   },
   remove: (item) => removeItem(item),
 };
-/** Kaydı açar. Mangaların kendi penceresi vardır, diğer hobiler ortak formu kullanır. */
+/** Kaydı açar. Mangaların ve oyunların kendi penceresi vardır, müzik ortak formu kullanır. */
 function openForm(item, type = item?.type ?? (state.type === 'all' ? 'kitap' : state.type), title = '') {
-  if (type === 'kitap') openMangaForm(item, item ? mangaForm : { ...mangaForm, swap: (next, name) => openForm(undefined, next, name) }, title);
+  if (type === 'kitap') openMangaForm(item, item ? ownForm : { ...ownForm, swap: (next, name) => openForm(undefined, next, name) }, title);
+  else if (type === 'oyun') openGameForm(item, ownForm, { title });
   else openPlainForm(item, type, title);
 }
 
@@ -118,7 +122,7 @@ function openPlainForm(item, typeKey, title) {
       : '');
   }
   form.addEventListener('change', (e) => {
-    if (e.target.name === 'type' && e.target.value === 'kitap' && !item) { dialog.close(); openForm(undefined, 'kitap', form.elements.title.value); return; }
+    if (e.target.name === 'type' && e.target.value !== 'muzik' && !item) { dialog.close(); openForm(undefined, e.target.value, form.elements.title.value); return; }
     if (e.target.name === 'type') { const s = picked('status'); drawStatus(s); drawAmounts(); }
     if (e.target.name === 'status') {
       if (e.target.value === 'done' && !values.finishedAt) values.finishedAt = today();
@@ -206,7 +210,7 @@ function shelfView() {
       onclick: (e) => {
         state[name] = v;
         // Kendi sayfası olan hobi rafta yalnızca süzülür, adres rafta kalır.
-        if (name === 'type') history.replaceState(null, '', v === 'all' || v === 'kitap' ? '#raf' : `#${TYPES[v].slug}`);
+        if (name === 'type') history.replaceState(null, '', v === 'muzik' ? '#muzik' : '#raf');
         for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
         draw();
       },
@@ -331,7 +335,7 @@ function unlink(before) {
 }
 const mangaActions = {
   get bumped() { return bumped; },
-  add: () => openMangaForm(undefined, mangaForm),
+  add: () => openMangaForm(undefined, ownForm),
   edit: (item) => openForm(item),
   addSeries(fields) {
     const item = normalizeItem({ ...fields, type: 'kitap', finishedAt: null });
@@ -375,7 +379,28 @@ const mangaActions = {
   },
 };
 
-/** Adresteki ad sayfayı seçer: #manga ve sekmeleri kendi sayfasını, #video-oyunu ve #muzik rafın o bölümünü açar. */
+/* ---------- Video oyunu sayfası ---------- */
+const PLACED = { active: 'masana kondu', planned: 'destene girdi', done: 'albümüne girdi' };
+const gameActions = {
+  say: (message) => toast(message),
+  edit: (item) => openForm(item),
+  create: ({ title, ...known }) => openGameForm(undefined, ownForm, { title, tags: gameTags(known) }),
+  change: (item, patch) => change(item, patch),
+  add(fields) {
+    const item = normalizeItem({ ...fields, type: 'oyun', finishedAt: null });
+    state.items = [...state.items, item];
+    render();
+    save([item]);
+    toast(`“${item.title}” ${PLACED[item.status]}.`, { label: 'Geri al', run: () => store.remove(item.id).catch(fail) });
+  },
+  /** Steam'den gelen yeni saatler. */
+  sync(items) {
+    put(items);
+    toast(items.length === 1 ? `“${items[0].title}” Steam’den güncellendi: ${fmt.format(items[0].progress)} saat.` : `${items.length} oyunun saati Steam’den güncellendi.`);
+  },
+};
+
+/** Adresteki ad sayfayı seçer: #manga ve #video-oyunu kendi sayfasını, #muzik rafın o bölümünü açar. */
 function readRoute() {
   const [name, sub] = location.hash.slice(1).split('/');
   const type = Object.keys(TYPES).find((k) => TYPES[k].slug === name);
@@ -385,6 +410,7 @@ function readRoute() {
     mangaTab = Object.hasOwn(TABS, sub ?? '') ? sub : 'kesfet';
     return 'manga';
   }
+  if (type === 'oyun') return 'oyun';
   return type || name === 'raf' ? 'raf' : name === 'istatistik' ? name : 'home';
 }
 
@@ -392,16 +418,20 @@ let mangaTab = 'kesfet';
 let route = readRoute();
 let home;
 let manga;
+let games;
 const themeColors = [...document.querySelectorAll('meta[name=theme-color]')].map((el) => [el, el.content]);
 
 function render() {
   hideTip();
   const onHome = route === 'home' || state.user === null;
   const onManga = !onHome && route === 'manga';
+  const onGames = !onHome && route === 'oyun';
   document.body.classList.toggle('is-home', onHome);
   document.body.classList.toggle('is-manga', onManga);
-  for (const [el, color] of themeColors) el.content = onHome || onManga ? '#22355f' : color;
+  document.body.classList.toggle('is-oyun', onGames);
+  for (const [el, color] of themeColors) el.content = onGames ? '#f4652f' : onHome || onManga ? '#22355f' : color;
   if (!onManga) manga?.leave();
+  if (!onGames) games?.leave();
   if (onHome) {
     if (!home) {
       home = createHome({ signIn, go });
@@ -417,6 +447,12 @@ function render() {
     manga ??= createManga(mangaActions);
     manga.update(state.items, mangaTab);
     if (!manga.el.isConnected) app.replaceChildren(manga.el);
+    return;
+  }
+  if (onGames) {
+    games ??= createGames(gameActions);
+    if (!games.el.isConnected) app.replaceChildren(games.el);
+    games.update(state.items, state.user.id);
     return;
   }
   const onStats = route === 'istatistik';
@@ -464,6 +500,6 @@ createStore().then((s) => {
   });
 }).catch((err) => {
   console.error(err);
-  document.body.classList.remove('is-home', 'is-manga');
+  document.body.classList.remove('is-home', 'is-manga', 'is-oyun');
   app.replaceChildren(h('p', { class: 'boot' }, 'Site başlatılamadı. Sayfayı yenile; sürerse src/firebase-config.js değerlerini kontrol et.'));
 });

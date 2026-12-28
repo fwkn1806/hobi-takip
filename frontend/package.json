@@ -8,10 +8,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/model.test.js tests/stats.test.js tests/manga.test.js tests/catalog.test.js tests/turkish.test.js tests/latest.test.js tests/cover.test.js tests/summaries.test.js"
+    "test": "node --test tests/model.test.js tests/stats.test.js tests/manga.test.js tests/catalog.test.js tests/turkish.test.js tests/latest.test.js tests/cover.test.js tests/summaries.test.js tests/games.test.js"
   },
   "dependencies": {
-    "@fontsource/pixelify-sans": "^6.0.0",
+    "@fontsource-variable/archivo": "^6.0.1",
     "@fontsource/protest-revolution": "^6.0.1",
     "@fontsource/shrikhand": "^6.0.0",
     "firebase": "^13.5.1"

@@ -1,13 +1,14 @@
 import '@fontsource/protest-revolution/latin-400.css';
 import '@fontsource/protest-revolution/latin-ext-400.css';
-import '@fontsource/pixelify-sans/600.css';
+import '@fontsource-variable/archivo/wdth.css';
 import '@fontsource/shrikhand/400.css';
 import './home.css';
 import { h } from './dom.js';
 import { TYPES } from './model.js';
 import { doorScene, master } from './ink.js';
+import { BACK, picture } from './games-card.js';
 
-const fmt = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
+const fmt = new Intl.NumberFormat('tr-TR');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const TAGLINE = {
@@ -46,77 +47,22 @@ function manga() {
   };
 }
 
-/* ---------- Atari makinesi ---------- */
-/** Harflerle çizilmiş piksel resmi SVG karelerine çevirir. */
-function sprite(rows, colors) {
-  return rows.flatMap((row, y) => [...row].map((c, x) =>
-    (colors[c] ? `<rect x="${x}" y="${y}" width="1.05" height="1.05" fill="${colors[c]}"/>` : ''))).join('');
-}
-const HERO = sprite([
-  '.y....y.',
-  '..y..y..',
-  '.yyyyyy.',
-  'yywkywky',
-  'yywkywky',
-  'yyyyyyyy',
-  '.yyrryy.',
-  '..o..o..',
-], { y: '#ffd23f', w: '#ffffff', k: '#1a0714', r: '#e2452f', o: '#f08a24' });
-const CRYSTAL = sprite([
-  '...p...',
-  '..plp..',
-  '..plp..',
-  '.pplpp.',
-  '.pplpp.',
-  'ppplppp',
-], { p: '#e14b8f', l: '#ffc2dc' });
-const COIN = sprite(['.cc.', 'cwcc', 'cccc', '.cc.'], { c: '#ffd23f', w: '#fff6d1' });
-const HILLS = [[0, 27, 9], [6, 24, 10], [14, 28, 8], [26, 25, 7], [31, 21, 10], [39, 26, 9], [50, 28, 12]]
-  .map(([x, y, w]) => `<rect x="${x}" y="${y}" width="${w}" height="${36 - y}" fill="#27408f"/>`).join('');
-const STARS = [[5, 14], [13, 9], [24, 15], [36, 10], [45, 16], [55, 11], [58, 19]]
-  .map(([x, y]) => `<rect x="${x}" y="${y}" width="1" height="1" fill="#9db7ff"/>`).join('');
-
-// Sabit çizim; kullanıcı verisi buraya değil, aşağıda textContent ile eklenir.
-const CABINET = `
-<svg viewBox="0 0 100 128" aria-hidden="true">
-  <rect x="8" y="3" width="84" height="125" rx="3" fill="#33091f"/>
-  <rect x="13" y="3" width="74" height="125" fill="#5a1637"/>
-  <rect x="11" y="6" width="78" height="19" rx="1.5" fill="#1a0714"/>
-  <rect x="13" y="8" width="74" height="15" fill="#ffd23f"/>
-  <rect x="13" y="8" width="74" height="4" fill="#ffe58a"/>
-  <rect x="13" y="28" width="74" height="54" fill="#1a0714"/>
-  <svg x="19" y="33" width="62" height="42" viewBox="0 0 62 42" shape-rendering="crispEdges">
-    <rect width="62" height="42" fill="#141c4e"/>
-    ${STARS}${HILLS}
-    <rect y="35" width="62" height="7" fill="#1c7a4a"/><rect y="35" width="62" height="2" fill="#3fce7d"/>
-    <g class="px-coin"><g transform="translate(62 17)">${COIN}</g></g>
-    <g class="px-crystal"><g transform="translate(62 29)">${CRYSTAL}</g></g>
-    <g class="px-hero"><g transform="translate(13 27)">${HERO}</g></g>
-    <text class="px-hud" x="2.5" y="6.5"></text>
-  </svg>
-  <path d="M19 33h62l-20 0l-28 42h-14z" fill="#fff" opacity=".06"/>
-  <path d="M8 84h84l5 13h-94z" fill="#f3e3c3"/><rect x="3" y="97" width="94" height="5" fill="#c9ae83"/>
-  <ellipse cx="27" cy="91.5" rx="6.5" ry="2.6" fill="#33091f"/>
-  <g class="stick"><rect x="25.8" y="80" width="2.4" height="11" fill="#33091f"/><circle cx="27" cy="79" r="4.4" fill="#e2452f"/><circle cx="25.6" cy="77.6" r="1.2" fill="#ff9d86"/></g>
-  <ellipse cx="54" cy="92" rx="5" ry="2.8" fill="#17348a"/><ellipse class="btn" cx="54" cy="90.8" rx="5" ry="2.8" fill="#2f63e0"/>
-  <ellipse cx="67" cy="90" rx="5" ry="2.8" fill="#a06f00"/><ellipse class="btn" cx="67" cy="88.8" rx="5" ry="2.8" fill="#ffd23f"/>
-  <ellipse cx="80" cy="92" rx="5" ry="2.8" fill="#8d2415"/><ellipse class="btn" cx="80" cy="90.8" rx="5" ry="2.8" fill="#e2452f"/>
-  <rect x="36" y="106" width="28" height="15" rx="1" fill="#33091f"/>
-  <rect x="42" y="109" width="3" height="7" fill="#ffd23f"/><rect x="55" y="109" width="3" height="7" fill="#ffd23f"/>
-</svg>`;
-
-function arcade() {
-  const marquee = h('span', { class: 'marquee' });
-  const el = h('span', { class: 'obj arcade', 'aria-hidden': 'true' });
-  el.innerHTML = CABINET;
-  el.append(marquee);
-  const hud = el.querySelector('.px-hud');
+/* ---------- Oyun kartları ---------- */
+/** Rafa dayalı üç koleksiyon kartı: ortada oynadığın oyun, yanlarda sonrakiler. Kartı olmayanın sırtı görünür. */
+function hand() {
+  const slots = ['hand-left', 'hand-right', 'hand-front'].map((cls) => h('span', { class: `hand-card ${cls}` }));
+  const shown = [];
   return {
-    el,
-    update([game]) {
-      marquee.textContent = game?.title ?? 'Oyna!';
-      marquee.classList.toggle('long', marquee.textContent.length > 12);
-      hud.textContent = game?.progress ? `${fmt.format(game.progress)} saat` : 'Başla';
+    el: h('span', { class: 'obj hand', 'aria-hidden': 'true' }, slots),
+    update(list) {
+      slots.forEach((slot, n) => {
+        const item = list[[1, 2, 0][n]];
+        const face = item ? `${item.cover}|${item.title}` : 'sirt';
+        if (shown[n] === face) return;
+        shown[n] = face;
+        if (item) slot.replaceChildren(picture(item));
+        else slot.innerHTML = BACK;
+      });
     },
   };
 }
@@ -168,7 +114,7 @@ export function createHome({ signIn, go }) {
     return el;
   };
   let current = { user: undefined, items: null };
-  const objects = { kitap: manga(), oyun: arcade(), muzik: record() };
+  const objects = { kitap: manga(), oyun: hand(), muzik: record() };
   const lines = {};
 
   const doors = Object.keys(TYPES).map((type) => {

@@ -34,8 +34,7 @@ body.is-home { background: #22355f; }
 .door-kitap .backdrop svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Ay, ustanın arkasında kalsın diye nesneyle birlikte ölçeklenir */
 .door-kitap .backdrop .moon { inset: auto auto calc(var(--o) * .33) 50%; width: calc(var(--o) * .88); height: auto; transform: translateX(-50%); }
-.door-oyun .backdrop { background: var(--wall-2); bottom: calc(var(--floor) - var(--o) * .2);
-  clip-path: polygon(35% 0, 65% 0, 65% 5%, 75% 5%, 75% 10%, 85% 10%, 85% 15%, 90% 15%, 90% 25%, 95% 25%, 95% 35%, 100% 35%, 100% 65%, 95% 65%, 95% 75%, 90% 75%, 90% 85%, 85% 85%, 85% 90%, 75% 90%, 75% 95%, 65% 95%, 65% 100%, 35% 100%, 35% 95%, 25% 95%, 25% 90%, 15% 90%, 15% 85%, 10% 85%, 10% 75%, 5% 75%, 5% 65%, 0 65%, 0 35%, 5% 35%, 5% 25%, 10% 25%, 10% 15%, 15% 15%, 15% 10%, 25% 10%, 25% 5%, 35% 5%); }
+.door-oyun .backdrop { background: var(--wall-2); bottom: calc(var(--floor) - var(--o) * .2); border-radius: 50%; box-shadow: 0 0 0 calc(var(--o) * .035) var(--wall), 0 0 0 calc(var(--o) * .043) var(--wall-2); }
 .door-muzik .backdrop { width: calc(var(--o) * 2.6); bottom: calc(var(--floor) - var(--o) * .9); border-radius: 50%;
   background: radial-gradient(closest-side, var(--wall-2) 0 46%, var(--wall) 46.3% 58%, var(--wall-2) 58.3% 68%, var(--wall) 68.3% 80%, var(--wall-2) 80.3% 88%, var(--wall) 88.3%); }
 
@@ -58,21 +57,10 @@ body.is-home { background: #22355f; }
 .hair { transform-origin: 3px -98px; animation-duration: 2.7s; }
 @keyframes wind { from { transform: skewY(-5deg); } to { transform: skewY(6deg) scaleX(1.06); } }
 
-.arcade { width: calc(var(--o) * .88); aspect-ratio: 100 / 128; }
-.arcade > svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.marquee { position: absolute; left: 14cqw; width: 72cqw; top: 8cqw; height: 15cqw; line-height: 15cqw; text-align: center; font: 600 10cqw/15cqw 'Pixelify Sans', monospace; color: #7a1631; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.marquee.long { font-size: 6.6cqw; }
-.px-hud { font: 600 6px 'Pixelify Sans', monospace; fill: #fff; }
-.stick { transform-origin: 27px 91px; transition: transform .2s var(--ease-out); }
-.btn { transition: transform .16s var(--ease-out); }
-.px-crystal { animation: px-run 2.6s steps(36) infinite; }
-.px-coin { animation: px-run 2.6s steps(36) infinite; }
-.px-hero { animation: px-jump 2.6s steps(1) infinite; }
-@keyframes px-run { to { transform: translateX(-72px); } }
-@keyframes px-jump {
-  0%, 47%, 81%, 100% { transform: none; }
-  50%, 78% { transform: translateY(-5px); } 54%, 74% { transform: translateY(-9px); } 59%, 70% { transform: translateY(-11px); }
-}
+.hand { width: calc(var(--o) * .94); aspect-ratio: 1 / 1.06; }
+.hand-card { position: absolute; left: 50%; bottom: 0; width: 66cqw; margin-left: -33cqw; aspect-ratio: 2 / 3; padding: 2.4cqw; overflow: hidden; border-radius: 4cqw; background: #fff3dc; box-shadow: 0 .6cqw 0 #d9b98b, 0 3cqw 5cqw -1cqw rgb(60 16 4 / .5); transform-origin: 50% 100%; transition: transform .28s var(--ease-out); }
+.hand-card > * { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 2.2cqw; }
+.hand-left { transform: translateX(-13cqw) rotate(-11deg) scale(.93); } .hand-right { transform: translateX(13cqw) rotate(11deg) scale(.93); }
 
 .record { width: calc(var(--o) * 1.16); aspect-ratio: 1 / .8; }
 .record::after { right: 4%; }
@@ -92,7 +80,7 @@ body.is-home { background: #22355f; }
 .door-name { display: block; font-size: calc(var(--name) * var(--fit, 1)); line-height: 1; transition: transform .28s var(--ease-out); transform-origin: left bottom; }
 .door-name span { display: block; }
 .door-kitap .door-name { --fit: 1.12; line-height: .98; font-family: 'Protest Revolution', cursive; }
-.door-oyun .door-name { --fit: .68; line-height: .86; font-family: 'Pixelify Sans', monospace; font-weight: 600; }
+.door-oyun .door-name { --fit: .62; line-height: .9; font-family: 'Archivo Variable', sans-serif; font-stretch: 125%; font-weight: 850; letter-spacing: -.022em; }
 .door-muzik .door-name { --fit: .84; font-family: Shrikhand, serif; }
 .door-text > * { flex: none; }
 .door-line { display: block; margin-top: .5em; font-size: clamp(.95rem, 1.25vw, 1.15rem); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -104,8 +92,9 @@ body.is-home { background: #22355f; }
   .home-side nav a:hover { text-decoration-color: currentColor; }
   .door:hover .manual:nth-child(odd) { transform: translateX(3.5cqw); }
   .door:hover .manual:nth-child(even) { transform: translateX(-3cqw); }
-  .door:hover .stick { transform: rotate(16deg); }
-  .door:hover .btn { transform: translateY(1.1px); }
+  .door:hover .hand-left { transform: translateX(-17cqw) rotate(-16deg) scale(.93); }
+  .door:hover .hand-right { transform: translateX(17cqw) rotate(16deg) scale(.93); }
+  .door:hover .hand-front { transform: translateY(-3cqw); }
   .door:hover .vinyl { transform: translateX(11cqw); }
 }
 .door:active .door-name { transform: scale(.98); }
@@ -130,7 +119,7 @@ body.is-home { background: #22355f; }
   .door-kitap .backdrop { left: auto; right: calc(20px - var(--o) * .02); width: calc(var(--o) * 1.2); transform: none; mask: linear-gradient(90deg, transparent, #000 15% 85%, transparent); }
   .door-kitap .backdrop .moon { width: calc(var(--o) * .8); }
   .stand { right: 20px; left: auto; width: calc(var(--o) * 1.16); }
-  .arcade { width: calc(var(--o) * .84); }
+  .hand { width: calc(var(--o) * .88); }
   .door-text { height: auto; right: calc(var(--o) * 1.16 + 28px); padding: 0 0 clamp(12px, 2.2dvh, 22px) 20px; }
   .door:last-child .door-text { padding-bottom: calc(clamp(12px, 2.2dvh, 22px) + env(safe-area-inset-bottom)); }
   .door-line { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
