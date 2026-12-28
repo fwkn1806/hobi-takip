@@ -1,0 +1,316 @@
+import './style.css';
+import { h } from './dom.js';
+import { TYPES, STATUSES, normalizeItem, filterItems, today } from './model.js';
+import { computeStats, finishedYears } from './stats.js';
+import { timelineChart, genreChart, hideTip } from './charts.js';
+import { createStore } from './store.js';
+
+const app = document.getElementById('app');
+const toastEl = document.getElementById('toast');
+const fmt = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
+
+const state = {
+  user: undefined, // undefined: bekleniyor, null: giriş yapılmamış
+  items: null,
+  type: 'all', status: 'all', query: '', sort: 'new', period: 'all',
+};
+let store;
+
+/* ---------- Bildirim ---------- */
+let toastTimer;
+function toast(message, action) {
+  clearTimeout(toastTimer);
+  toastEl.replaceChildren(h('span', {}, message),
+    action ? h('button', { type: 'button', onclick: () => { toastEl.replaceChildren(); action.run(); } }, action.label) : '');
+  toastTimer = setTimeout(() => toastEl.replaceChildren(), action ? 8000 : 4000);
+}
+function fail(err) {
+  console.error(err);
+  toast(err?.code === 'permission-denied'
+    ? 'Firestore erişime izin vermedi. Güvenlik kurallarını yayınladığından emin ol.'
+    : 'İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene.');
+}
+// Çevrimdışıyken bulut yazması bağlantı gelene kadar bekler; arayüz onu beklemez.
+const save = (items) => store.save(items).catch(fail);
+
+/* ---------- Kayıt formu ---------- */
+function openForm(item) {
+  const typeKey = item?.type ?? (state.type === 'all' ? 'kitap' : state.type);
+  const field = (label, input, cls) => h('label', { class: `field ${cls ?? ''}` }, h('span', {}, label), input);
+  const radios = (name, options, checked, cls) => h('div', { class: cls, role: 'radiogroup' },
+    options.map(([v, label]) => h('label', {},
+      h('input', { type: 'radio', name, value: v, checked: v === checked }), h('span', {}, label))));
+
+  const dynamic = h('div', { class: 'row' });
+  const statusBox = h('div', {});
+  const dateBox = h('div', {});
+  const creatorLabel = h('span', {});
+  const values = { progress: item?.progress ?? '', total: item?.total ?? '', finishedAt: item?.finishedAt ?? '' };
+
+  const form = h('form', { method: 'dialog' },
+    h('h2', { id: 'form-title' }, item ? 'Kaydı düzenle' : 'Yeni kayıt'),
+    h('fieldset', {}, h('legend', {}, 'Hobi'),
+      radios('type', Object.entries(TYPES).map(([k, t]) => [k, t.label]), typeKey, 'segmented')),
+    field('Ad', h('input', { name: 'title', required: true, maxlength: 200, autocomplete: 'off', value: item?.title })),
+    h('div', { class: 'row' },
+      h('label', { class: 'field' }, creatorLabel, h('input', { name: 'creator', maxlength: 200, autocomplete: 'off', value: item?.creator })),
+      field('Tür', h('input', { name: 'genre', maxlength: 60, list: 'genres', autocomplete: 'off', value: item?.genre }))),
+    h('datalist', { id: 'genres' }, [...new Set(state.items.map((i) => i.genre).filter(Boolean))].map((g) => h('option', { value: g }))),
+    h('fieldset', {}, h('legend', {}, 'Durum'), statusBox),
+    dynamic, dateBox,
+    h('fieldset', {}, h('legend', {}, 'Puan'),
+      radios('rating', [['0', 'Yok'], ...[1, 2, 3, 4, 5].map((n) => [String(n), `${n}`])], String(item?.rating ?? 0), 'segmented')),
+    h('label', { class: 'field' }, h('span', {}, 'Not'), (() => {
+      const t = h('textarea', { name: 'note', rows: 3, maxlength: 2000 });
+      t.value = item?.note ?? '';
+      return t;
+    })()),
+    h('div', { class: 'actions' },
+      item && h('button', { type: 'button', class: 'danger', onclick: () => { dialog.close(); removeItem(item); } }, 'Sil'),
+      h('button', { type: 'button', class: 'ghost', onclick: () => dialog.close() }, 'Vazgeç'),
+      h('button', { type: 'submit', class: 'primary' }, item ? 'Kaydet' : 'Ekle')));
+
+  const picked = (name) => form.querySelector(`input[name="${name}"]:checked`)?.value;
+  const remember = (name) => (e) => { values[name] = e.target.value; };
+
+  function drawAmounts() {
+    const t = TYPES[picked('type')];
+    creatorLabel.textContent = t.creator;
+    const num = (name, step) => h('input', {
+      name, type: 'number', min: 0, max: 100000, step, inputmode: 'decimal', value: values[name], oninput: remember(name),
+    });
+    dynamic.replaceChildren(...[
+      t.progress && field(t.progress, num('progress', t.total ? 1 : 0.5)),
+      t.total && field(t.total, num('total', 1)),
+    ].filter(Boolean));
+  }
+  function drawStatus(current) {
+    statusBox.replaceChildren(radios('status', Object.entries(TYPES[picked('type')].status), current, 'segmented'));
+  }
+  function drawDate() {
+    dateBox.replaceChildren(picked('status') === 'done'
+      ? field('Bitiş tarihi (bilmiyorsan boş bırak)', h('input', { name: 'finishedAt', type: 'date', value: values.finishedAt, oninput: remember('finishedAt') }))
+      : '');
+  }
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'type') { const s = picked('status'); drawStatus(s); drawAmounts(); }
+    if (e.target.name === 'status') {
+      if (e.target.value === 'done' && !values.finishedAt) values.finishedAt = today();
+      drawDate();
+    }
+  });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    const next = normalizeItem({ ...data, id: item?.id, createdAt: item?.createdAt });
+    if (!next) { form.elements.title.focus(); return; }
+    save([next]);
+    dialog.close();
+    toast(item ? 'Kaydedildi.' : `“${next.title}” eklendi.`);
+  });
+
+  const dialog = h('dialog', { 'aria-labelledby': 'form-title', onclose: () => dialog.remove() }, form);
+  drawStatus(item?.status ?? 'planned');
+  drawAmounts();
+  drawDate();
+  document.body.append(dialog);
+  dialog.showModal();
+  if (!item) form.elements.title.focus();
+}
+
+function removeItem(item) {
+  store.remove(item.id).catch(fail);
+  toast(`“${item.title}” silindi.`, { label: 'Geri al', run: () => save([item]) });
+}
+
+/* ---------- Yedek ---------- */
+function exportData() {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(state.items, null, 2)], { type: 'application/json' }));
+  h('a', { href: url, download: `hobi-takip-${today()}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function importData() {
+  const input = h('input', { type: 'file', accept: 'application/json,.json' });
+  input.addEventListener('change', async () => {
+    try {
+      const list = JSON.parse(await input.files[0].text());
+      const items = Array.isArray(list) ? list.map(normalizeItem).filter(Boolean) : [];
+      if (!items.length) { toast('Bu dosyada geçerli kayıt bulunamadı.'); return; }
+      save(items);
+      const skipped = list.length - items.length;
+      toast(`${items.length} kayıt yüklendi.${skipped ? ` ${skipped} geçersiz kayıt atlandı.` : ''}`);
+    } catch {
+      toast('Dosya okunamadı. Buradan indirdiğin yedek dosyasını seç.');
+    }
+  });
+  input.click();
+}
+
+/* ---------- Raf ---------- */
+function shade(title) {
+  let n = 0;
+  for (const c of title) n = (n * 31 + c.codePointAt(0)) >>> 0;
+  return n % 4;
+}
+
+function card(item) {
+  const t = TYPES[item.type];
+  const pct = item.status === 'active' && item.total ? Math.min(100, Math.round(((item.progress ?? 0) / item.total) * 100)) : null;
+  let detail = t.status[item.status];
+  if (pct !== null) detail += `, %${pct}`;
+  else if (item.type === 'oyun' && item.progress) detail = `${fmt.format(item.progress)} saat`;
+  return h('li', {}, h('button', { type: 'button', class: 'item', onclick: () => openForm(item) },
+    h('span', { class: `cover c-${item.type} s-${shade(item.title)}` },
+      h('span', { class: 'cover-title' }, item.title),
+      h('span', { class: 'cover-by' }, item.creator),
+      pct !== null && h('span', { class: 'cover-progress' }, h('i', { style: `width:${pct}%` }))),
+    h('span', { class: 'meta' },
+      h('span', {}, detail),
+      item.rating > 0 && h('span', { class: 'stars', role: 'img', 'aria-label': `5 üzerinden ${item.rating}` }, `★ ${item.rating}`))));
+}
+
+function shelfView() {
+  const results = h('div', {});
+  const pills = (name, options) => h('div', { class: 'pills', role: 'group', 'aria-label': name === 'type' ? 'Hobi' : 'Durum' },
+    options.map(([v, label]) => h('button', {
+      type: 'button', 'aria-pressed': String(state[name] === v),
+      onclick: (e) => {
+        state[name] = v;
+        for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+        draw();
+      },
+    }, label)));
+
+  function draw() {
+    const list = filterItems(state.items, state);
+    if (!state.items.length) {
+      results.replaceChildren(h('div', { class: 'empty' },
+        h('h2', {}, 'Rafın boş'),
+        h('p', {}, 'Okuduğun bir kitabı, oynadığın bir oyunu veya dinlediğin bir albümü ekleyerek başla.'),
+        h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'İlk kaydı ekle')));
+    } else if (!list.length) {
+      results.replaceChildren(h('p', { class: 'empty' }, 'Bu filtrelere uyan kayıt yok.'));
+    } else if (state.status === 'all') {
+      results.replaceChildren(...Object.entries(STATUSES).flatMap(([s, label]) => {
+        const group = list.filter((i) => i.status === s);
+        return group.length ? [h('section', {}, h('h2', {}, label, h('small', {}, ` ${group.length}`)), h('ul', { class: 'shelf' }, group.map(card)))] : [];
+      }));
+    } else {
+      results.replaceChildren(h('ul', { class: 'shelf' }, list.map(card)));
+    }
+  }
+  draw();
+
+  const sort = h('select', { 'aria-label': 'Sıralama', onchange: (e) => { state.sort = e.target.value; draw(); } },
+    [['new', 'Son eklenen'], ['title', 'Ada göre'], ['rating', 'Puana göre']]
+      .map(([v, l]) => h('option', { value: v, selected: state.sort === v }, l)));
+
+  return h('main', {},
+    state.items.length > 0 && h('div', { class: 'filters' },
+      pills('type', [['all', 'Hepsi'], ...Object.entries(TYPES).map(([k, t]) => [k, t.plural])]),
+      pills('status', [['all', 'Tüm durumlar'], ...Object.entries(STATUSES)]),
+      h('div', { class: 'find' },
+        h('input', { type: 'search', placeholder: 'Ad, kişi veya tür ara', 'aria-label': 'Ara', value: state.query, oninput: (e) => { state.query = e.target.value; draw(); } }),
+        sort)),
+    results);
+}
+
+/* ---------- İstatistik ---------- */
+function statsView() {
+  const years = finishedYears(state.items);
+  if (state.period !== 'all' && !years.includes(state.period)) state.period = 'all';
+  const s = computeStats(state.items, state.period);
+  const tile = (value, label) => h('div', { class: 'tile' }, h('dt', {}, label), h('dd', {}, value));
+
+  const select = h('select', { id: 'period', onchange: (e) => { state.period = e.target.value; render(); document.getElementById('period')?.focus(); } },
+    [['all', 'Tüm zamanlar'], ...years.map((y) => [y, y])].map(([v, l]) => h('option', { value: v, selected: v === state.period }, l)));
+
+  if (!s.total) {
+    return h('main', {}, h('div', { class: 'empty' },
+      h('h2', {}, 'Henüz biten kayıt yok'),
+      h('p', {}, 'Bir kaydın durumunu bitti olarak işaretlediğinde istatistikler burada görünür.')));
+  }
+
+  const width = Math.max(280, Math.min(app.clientWidth, 1080) - (innerWidth < 640 ? 64 : 96));
+  return h('main', { class: 'stats' },
+    h('label', { class: 'period' }, h('span', {}, 'Dönem'), select),
+    h('dl', { class: 'tiles' },
+      tile(fmt.format(s.counts.kitap), 'Okunan kitap'),
+      tile(fmt.format(s.counts.oyun), 'Bitirilen oyun'),
+      tile(fmt.format(s.counts.muzik), 'Dinlenen müzik'),
+      tile(fmt.format(s.pages), 'Okunan sayfa'),
+      tile(fmt.format(s.hours), 'Biten oyunlarda saat'),
+      tile(s.avgRating === null ? '–' : fmt.format(s.avgRating), 'Ortalama puan (5 üzerinden)')),
+    s.timeline.length > 0 && h('section', { class: 'panel' },
+      h('h2', {}, state.period === 'all' ? 'Yıllara göre bitenler' : `${state.period} yılında aylara göre bitenler`),
+      timelineChart(s.timeline, width),
+      s.undated > 0 && h('p', { class: 'hint' }, `Bitiş tarihi olmayan ${s.undated} kayıt bu grafikte yer almıyor.`)),
+    s.genres.length > 0 && h('section', { class: 'panel' }, h('h2', {}, 'En çok bitirdiğin türler'), genreChart(s.genres)));
+}
+
+/* ---------- Sayfa ---------- */
+function signInView() {
+  return h('main', { class: 'signin' },
+    h('img', { src: '/icon.svg', alt: '', width: 72, height: 72 }),
+    h('h1', {}, 'Hobi Takip'),
+    h('p', {}, 'Kitapların, oyunların ve müziklerin tek rafta. Her cihazından ulaş.'),
+    h('button', {
+      type: 'button', class: 'primary',
+      onclick: () => store.signIn().catch((e) => {
+        if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) return;
+        console.error(e);
+        toast(e.code === 'auth/popup-blocked' ? 'Tarayıcı giriş penceresini engelledi. Açılır pencerelere izin ver.' : `Giriş yapılamadı (${e.code ?? 'bilinmeyen hata'}).`);
+      }),
+    }, 'Google ile giriş yap'));
+}
+
+function render() {
+  hideTip();
+  if (state.user === null) { app.replaceChildren(signInView()); return; }
+  if (!state.user || !state.items) { app.replaceChildren(h('p', { class: 'boot' }, 'Yükleniyor…')); return; }
+  const onStats = location.hash === '#istatistik';
+  const tab = (href, label, on) => h('a', { href, 'aria-current': on ? 'page' : null }, label);
+  // Arama kutusunda yazarken veri gelirse odak kaybolmasın.
+  const active = document.activeElement;
+  const caret = active?.type === 'search' ? active.selectionStart : null;
+
+  app.replaceChildren(
+    h('header', {},
+      h('h1', {}, h('img', { src: '/icon.svg', alt: '', width: 28, height: 28 }), 'Hobi Takip'),
+      h('nav', { 'aria-label': 'Sayfalar' }, tab('#raf', 'Rafım', !onStats), tab('#istatistik', 'İstatistik', onStats)),
+      h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'Kayıt ekle')),
+    store.mode === 'local' ? h('p', { class: 'notice' }, 'Deneme modu: kayıtlar yalnızca bu tarayıcıda duruyor. Cihazlar arası eşitleme için README’deki Firebase adımlarını tamamla.') : '',
+    onStats ? statsView() : shelfView(),
+    h('footer', {},
+      state.user.name && h('span', {}, state.user.name),
+      state.items.length > 0 && h('button', { type: 'button', onclick: exportData }, 'Yedek indir'),
+      h('button', { type: 'button', onclick: importData }, 'Yedek yükle'),
+      store.signOut && h('button', { type: 'button', onclick: () => store.signOut().catch(fail) }, 'Çıkış yap')));
+
+  if (caret !== null) {
+    const s = app.querySelector('input[type=search]');
+    s?.focus();
+    s?.setSelectionRange(caret, caret);
+  }
+}
+
+addEventListener('hashchange', () => { render(); scrollTo(0, 0); });
+let lastWidth = innerWidth;
+addEventListener('resize', () => {
+  if (innerWidth === lastWidth) return;
+  lastWidth = innerWidth;
+  if (location.hash === '#istatistik') render();
+});
+addEventListener('scroll', hideTip, { passive: true });
+
+createStore().then((s) => {
+  store = s;
+  store.start({
+    onUser(user) { state.user = user; state.items = null; render(); },
+    onItems(items) { state.items = items; render(); },
+    onError(err) { fail(err); state.items ??= []; render(); },
+  });
+}).catch((err) => {
+  console.error(err);
+  app.replaceChildren(h('p', { class: 'boot' }, 'Site başlatılamadı. Sayfayı yenile; sürerse src/firebase-config.js değerlerini kontrol et.'));
+});

@@ -1,0 +1,80 @@
+import { firebaseConfig } from './firebase-config.js';
+import { normalizeItem } from './model.js';
+
+const KEY = 'hobi-takip:items';
+
+function createLocalStore() {
+  let onItems = () => {};
+  const read = () => {
+    try {
+      const list = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+      return Array.isArray(list) ? list.map(normalizeItem).filter(Boolean) : [];
+    } catch {
+      return [];
+    }
+  };
+  const write = (items) => {
+    localStorage.setItem(KEY, JSON.stringify(items));
+    onItems(items);
+  };
+  return {
+    mode: 'local',
+    start(handlers) {
+      onItems = handlers.onItems;
+      handlers.onUser({ name: null });
+      onItems(read());
+      addEventListener('storage', (e) => { if (e.key === KEY) onItems(read()); });
+    },
+    async save(items) {
+      const ids = new Set(items.map((i) => i.id));
+      write([...read().filter((i) => !ids.has(i.id)), ...items]);
+    },
+    async remove(id) { write(read().filter((i) => i.id !== id)); },
+  };
+}
+
+async function createCloudStore() {
+  const [{ initializeApp }, auth, fs] = await Promise.all([
+    import('firebase/app'), import('firebase/auth'), import('firebase/firestore'),
+  ]);
+  const app = initializeApp(firebaseConfig);
+  const a = auth.getAuth(app);
+  // Çevrimdışıyken de çalışsın, bağlantı gelince eşitlensin.
+  const db = fs.initializeFirestore(app, {
+    localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }),
+  });
+  const col = () => fs.collection(db, 'users', a.currentUser.uid, 'items');
+
+  return {
+    mode: 'cloud',
+    start({ onUser, onItems, onError }) {
+      let stop = () => {};
+      auth.onAuthStateChanged(a, (user) => {
+        stop();
+        stop = () => {};
+        onUser(user ? { name: user.displayName || user.email } : null);
+        if (!user) return;
+        stop = fs.onSnapshot(
+          col(),
+          (snap) => onItems(snap.docs.map((d) => normalizeItem({ ...d.data(), id: d.id })).filter(Boolean)),
+          onError,
+        );
+      });
+    },
+    async save(items) {
+      // Firestore'da tek seferde en fazla 500 yazma yapılabilir.
+      for (let n = 0; n < items.length; n += 400) {
+        const batch = fs.writeBatch(db);
+        for (const { id, ...data } of items.slice(n, n + 400)) batch.set(fs.doc(col(), id), data);
+        await batch.commit();
+      }
+    },
+    async remove(id) { await fs.deleteDoc(fs.doc(col(), id)); },
+    signIn: () => auth.signInWithPopup(a, new auth.GoogleAuthProvider()),
+    signOut: () => auth.signOut(a),
+  };
+}
+
+export async function createStore() {
+  return firebaseConfig.apiKey ? createCloudStore() : createLocalStore();
+}
