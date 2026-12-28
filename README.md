@@ -11,25 +11,18 @@ npm install
 npm run dev
 ```
 
-Site ilk hâliyle **deneme modunda** açılır: kayıtlar yalnızca o tarayıcıda durur.
+Google hesabınla giriş yap; kayıtların Firebase'de tutulur ve her cihazında aynıdır.
 
-## Her cihazdan kullanma (Firebase)
+## Yayınlama
 
-1. [Firebase konsolunda](https://console.firebase.google.com) yeni bir proje oluştur.
-2. **Authentication** bölümünde giriş yöntemi olarak **Google**'ı aç.
-3. **Firestore Database** bölümünde üretim modunda bir veritabanı oluştur.
-4. Proje ayarlarından bir **web uygulaması** ekle. Gösterilen `firebaseConfig` değerlerini `src/firebase-config.js` dosyasına yapıştır. Bu değerler gizli değildir.
-5. Siteyi yayınla (`PROJE_ID` yerine kendi proje kimliğini yaz):
+```bash
+npx firebase-tools login   # yalnızca ilk seferde
+npm run deploy
+```
 
-   ```bash
-   npx firebase-tools login
-   npx firebase-tools use PROJE_ID
-   npm run deploy
-   ```
+Site https://hobi-takip.web.app adresinde açılır. Komut, siteyle birlikte `firestore.rules` dosyasını da yayınlar; bu kurallar her kullanıcının yalnızca kendi kayıtlarına erişmesini sağlar.
 
-Site `https://PROJE_ID.web.app` adresinde açılır. Google hesabınla giriş yaptığın her cihazda aynı kayıtları görürsün. `firestore.rules`, her kullanıcının yalnızca kendi kayıtlarına erişmesini sağlar.
-
-Deneme modunda eklediğin kayıtları taşımak için Firebase'i ayarlamadan önce **Yedek indir**'e, giriş yaptıktan sonra **Yedek yükle**'ye bas.
+Firebase projesinde (`hobi-takip`) **Authentication** altında Google ile girişin açık ve **Firestore Database**'in oluşturulmuş olması gerekir. Başka bir proje kullanmak için `src/firebase-config.js` ve `.firebaserc` dosyalarını değiştir.
 
 ## Testler
 
