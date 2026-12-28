@@ -1,0 +1,19 @@
+{
+  "name": "hobi-takip-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hobi Takip web arayüzü",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/model.test.js tests/stats.test.js"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

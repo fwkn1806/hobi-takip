@@ -2,7 +2,7 @@ import test, { before, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { doc, setDoc, getDoc, getDocs, collection, deleteDoc } from 'firebase/firestore';
-import { normalizeItem } from '../src/model.js';
+import { normalizeItem } from '../../frontend/src/model.js';
 
 let env;
 const { id, ...valid } = normalizeItem({ type: 'kitap', title: 'Kürk Mantolu Madonna', status: 'done', total: 160, rating: 5, finishedAt: '2026-01-02' });
