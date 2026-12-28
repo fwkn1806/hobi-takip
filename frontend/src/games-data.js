@@ -35,7 +35,7 @@ async function read(name) {
   }
 }
 
-/** Steam: { status, checkedAt, games: [{…, hours, playedAt, recent}] | null }. status 'lock' kodun uymadığını söyler. */
+/** Steam: { status, checkedAt, games: [{…, hours, playedAt, recent}] | null, news }. news oyunlarının duyurularıdır. status 'lock' kodun uymadığını söyler. */
 export async function loadLibrary(code) {
   const [links, box] = await Promise.all([read('connections.json'), read('steam.json')]);
   const library = { status: links?.steam ?? 'none', catalog: links?.catalog ?? 'none', checkedAt: box?.at ?? 0, games: null };
@@ -46,9 +46,20 @@ export async function loadLibrary(code) {
   library.games = mine.games.map(([id, name, hours, playedAt, recent]) => ({
     ...(info.get(id) ?? fromSteam([id, name, '', '', 0, 0, 0])), hours, playedAt: playedAt * 1000, recent,
   })).sort((a, b) => b.playedAt - a.playedAt || b.hours - a.hours);
+  library.news = mine.news ?? [];
   return library;
 }
 export const hoursById = (library) => new Map((library.games ?? []).map((g) => [Number(g.source.slice(6)), g.hours]));
+
+/** Haberler: { at, news: [{title, link, site, at, summary, image}], free: [{title, image, link, worth, end, store}] } */
+export async function loadNews() {
+  const data = await read('game-news.json');
+  return {
+    at: data?.at ?? 0,
+    news: (data?.news ?? []).map(([title, link, site, at, summary, image]) => ({ title, link, site, at, summary, image })),
+    free: (data?.free ?? []).map(([title, image, link, worth, end, store]) => ({ title, image, link, worth, end, store })),
+  };
+}
 
 let catalog;
 /** Arama kataloğu: { steam, phone, lengthOf(steam no) }. Büyük olduğu için yalnızca oyun eklerken istenir. */

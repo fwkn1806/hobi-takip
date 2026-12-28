@@ -5,13 +5,13 @@ export class Refused extends Error {
   constructor(status) { super(`HTTP ${status}`); this.status = status; }
 }
 
-/** JSON ister. Geçici hatalarda üç kez dener; 401 ve 403 anahtarın kabul edilmediğini gösterir, zorlanmaz. */
-export async function ask(url, init = {}) {
+/** JSON (ya da read 'text' ise düz yazı) ister. Geçici hatalarda üç kez dener; 401 ve 403 anahtarın kabul edilmediğini gösterir, zorlanmaz. */
+export async function ask(url, init = {}, read = 'json') {
   for (let attempt = 1; ; attempt++) {
     let problem;
     try {
       const res = await fetch(url, { ...init, headers: { 'User-Agent': 'hobi-takip/1.0', ...init.headers }, signal: AbortSignal.timeout(25000) });
-      if (res.ok) return await res.json();
+      if (res.ok) return await res[read]();
       if ([400, 401, 403].includes(res.status)) throw new Refused(res.status);
       problem = `HTTP ${res.status}`;
     } catch (e) {

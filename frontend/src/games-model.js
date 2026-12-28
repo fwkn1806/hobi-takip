@@ -53,6 +53,16 @@ export function searchGames(games, query, max = 40) {
   return [...first, ...rest].slice(0, max);
 }
 
+const words = (text) => foldText(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const NUMBER = /^(\d+|[ivx]+)$/;
+/** Haber başlığında oyunun adı geçiyor mu? "Hades" kartı "Hades II" haberini almaz; kısa adlar başka sözle karışır. */
+export function mentions(headline, title) {
+  const name = words(title);
+  if (name.join('').length < 4) return false;
+  const text = words(headline);
+  return text.some((_, i) => name.every((w, k) => text[i + k] === w) && !NUMBER.test(text[i + name.length] ?? ''));
+}
+
 /* ---------- Play Store dosyası ---------- */
 /**
  * Google'dan indirilen Play Store verisindeki uygulama adları, en son kurulan başta.

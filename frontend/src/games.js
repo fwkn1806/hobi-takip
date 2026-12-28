@@ -7,6 +7,7 @@ import { accountCode, hoursById, loadLibrary, rememberHeroes } from './games-dat
 import { BACK, calm, createCard, hoursText, picture } from './games-card.js';
 import { openGameAdd } from './games-add.js';
 import { openGameLinks } from './games-links.js';
+import { createNews } from './games-news.js';
 
 const PLACE = { steam: 'Steam’de', telefon: 'Telefonda', diger: 'Oynuyorsun', '': 'Oynuyorsun' };
 const MOVE = 'cubic-bezier(0.77, 0, 0.175, 1)';
@@ -258,14 +259,27 @@ export function createGames(actions) {
     turn(dx < 0 ? 1 : -1);
   });
 
-  const el = h('div', { class: 'games' },
+  const news = createNews({ links });
+  const tabs = [['', 'Kartlarım'], ['/haberler', 'Haberler']].map(([path, label]) => h('a', { href: `#video-oyunu${path}` }, label));
+  const cardsView = h('div', {},
     h('main', { class: 'mat' },
-      h('div', { class: 'mat-bar' }, h('a', { class: 'away', href: '#' }, '← Giriş'), linkButton, h('button', { type: 'button', class: 'g-btn main', onclick: add }, 'Oyun ekle')),
       h('div', { class: 'table' },
         h('div', { class: 'who' }, h('h1', {}, 'Video ', h('br', {}), 'Oyunu'), now),
         fan,
         h('div', { class: 'deck' }, pile, h('h3', {}, 'Sıradakiler'), deckLine, drawButton, deckButton))),
     h('section', { class: 'album' }, h('div', { class: 'album-head' }, h('h2', {}, 'Albümüm'), albumLine), page, more));
+  const el = h('div', { class: 'games' },
+    h('header', { class: 'mat-bar' }, h('a', { class: 'away', href: '#' }, '← Giriş'), h('nav', { class: 'g-tabs', 'aria-label': 'Bölümler' }, tabs),
+      linkButton, h('button', { type: 'button', class: 'g-btn main', onclick: add }, 'Oyun ekle')),
+    cardsView, news.el);
+
+  let tab = '';
+  function open(next) {
+    tab = next;
+    cardsView.hidden = tab === 'haberler';
+    news.el.hidden = tab !== 'haberler';
+    tabs.forEach((a, i) => { if ((i === 1) === (tab === 'haberler')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  }
 
   function update(items) {
     list = items.filter((i) => i.type === 'oyun');
@@ -274,6 +288,7 @@ export function createGames(actions) {
     drawDeck();
     drawAlbum();
     shine();
+    if (tab === 'haberler') news.update(list, library);
     const ahead = library?.games ? syncHours(list, hoursById(library)) : [];
     if (ahead.length) queueMicrotask(() => actions.sync(ahead));
   }
@@ -282,7 +297,8 @@ export function createGames(actions) {
   let connected = null;
   return {
     el,
-    update(items, user) {
+    update(items, user, tab = '') {
+      open(tab);
       if (!shown) {
         shown = true;
         addEventListener('scroll', shine, { passive: true });

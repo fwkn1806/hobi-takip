@@ -410,11 +410,12 @@ function readRoute() {
     mangaTab = Object.hasOwn(TABS, sub ?? '') ? sub : 'kesfet';
     return 'manga';
   }
-  if (type === 'oyun') return 'oyun';
+  if (type === 'oyun') { gamesTab = sub === 'haberler' ? sub : ''; return 'oyun'; }
   return type || name === 'raf' ? 'raf' : name === 'istatistik' ? name : 'home';
 }
 
 let mangaTab = 'kesfet';
+let gamesTab = '';
 let route = readRoute();
 let home;
 let manga;
@@ -457,7 +458,7 @@ function render() {
   if (onGames) {
     games ??= createGames(gameActions);
     if (!games.el.isConnected) app.replaceChildren(games.el);
-    games.update(state.items, state.user.id);
+    games.update(state.items, state.user.id, gamesTab);
     return;
   }
   const onStats = route === 'istatistik';

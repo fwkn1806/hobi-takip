@@ -8,11 +8,14 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ask as realAsk, Refused } from './ask.js';
+import { collectNews, ownNews } from './news.js';
 import { lengthsOf, openIgdb, phoneGames } from './igdb.js';
 import { ownedGames, popularGames, steamIdOf, storeItems, storeRow, tagNames } from './steam.js';
-import { seal } from '../../frontend/src/lock.js';
+import { open, seal } from '../../frontend/src/lock.js';
 
 const DAY = 864e5;
+// Kendi oyunlarının duyurularına en çok bu kadar süre ayrılır, yetişmeyenin eskisi kalır.
+const NEWS_MS = 60000;
 
 /** Bir işin sonucunu sitede gösterilecek kısa duruma çevirir. */
 const problem = (e) => (e instanceof Refused ? 'key' : 'error');
@@ -46,7 +49,11 @@ export async function collect({ env, old, ask = realAsk, now = Date.now(), pages
       else {
         owned = list.map(([appid]) => appid);
         const rows = new Map((await storeItems(owned, key, ask)).map((i) => [i.appid, storeRow(i, tags)]));
-        steam = { at: now, ...await seal({ games: list, info: owned.map((n) => rows.get(n)).filter(Boolean) }, code) };
+        const before = steam && await open(steam, code);
+        const played = list.filter((g) => g[3]).sort((a, b) => b[3] - a[3]).map(([appid]) => appid);
+        const end = Date.now() + NEWS_MS;
+        const news = await ownNews(played, before?.news, ask, now, () => Date.now() > end);
+        steam = { at: now, ...await seal({ games: list, info: owned.map((n) => rows.get(n)).filter(Boolean), news }, code) };
         status.steam = 'ok';
       }
     } catch (e) {
@@ -86,11 +93,13 @@ async function previous(name) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const out = process.argv[2];
   if (!out) throw new Error('Çıktı klasörünü yaz: node collect.js <klasör>');
-  const [games, steam] = await Promise.all([previous('games.json'), previous('steam.json')]);
-  const next = await collect({ env: process.env, old: { games, steam } });
+  const [games, steam, oldNews] = await Promise.all(['games.json', 'steam.json', 'game-news.json'].map(previous));
+  const [next, news] = await Promise.all([collect({ env: process.env, old: { games, steam } }), collectNews({ old: oldNews, ask: realAsk })]);
   await mkdir(out, { recursive: true });
   await writeFile(join(out, 'games.json'), JSON.stringify(next.games));
   if (next.steam) await writeFile(join(out, 'steam.json'), JSON.stringify(next.steam));
   await writeFile(join(out, 'connections.json'), JSON.stringify(next.status));
+  await writeFile(join(out, 'game-news.json'), JSON.stringify(news));
   console.log(`Oyun kataloğu: ${next.games.steam.length} bilgisayar, ${next.games.phone.length} telefon oyunu. Steam: ${next.status.steam}, IGDB: ${next.status.catalog}.`);
+  console.log(`Haberler: ${news.news.length} haber, ${news.free.length} bedava oyun.`);
 }

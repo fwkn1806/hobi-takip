@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { normalizeItem } from '../src/model.js';
-import { fillOf, gameTags, isEndless, levelOf, matchApps, metalOf, platformOf, playApps, searchGames, steamLink, syncHours } from '../src/games-model.js';
+import { ownStories } from '../src/games-news.js';
+import { fillOf, gameTags, isEndless, levelOf, matchApps, mentions, metalOf, platformOf, playApps, searchGames, steamLink, syncHours } from '../src/games-model.js';
 import { accountCode, steamCover } from '../src/games-data.js';
 import { open, seal } from '../src/lock.js';
 import { readJsonFiles, readZip } from '../src/zip.js';
@@ -97,4 +98,22 @@ test('kilit yalnızca doğru kodla açılır', async () => {
   assert.deepEqual(await open(box, ` ${code}\n`), { games: ['ığüş'] });
   assert.equal(await open(box, await accountCode('hesap-2')), null);
   assert.equal(await open({}, code), null);
+});
+
+test('haber başlığında oyunun adı tam olarak aranır', () => {
+  assert.ok(mentions('PUBG Mobile güncellemesi geldi', 'PUBG MOBILE'));
+  assert.ok(mentions("Clash Royale'e yeni kart geliyor", 'Clash Royale'));
+  assert.ok(mentions('Red Dead Redemption 2 rekor kırdı', 'Red Dead Redemption 2'));
+  assert.ok(!mentions('Hades II konsollara geliyor', 'Hades'));
+  assert.ok(!mentions('Red Dead Redemption 2 rekor kırdı', 'Red Dead Redemption'));
+  assert.ok(!mentions('Oyunlar ucuzladı', 'Oyun'));
+  assert.ok(!mentions('Go şampiyonu', 'Go'));
+});
+
+test('kendi haberlerinde Steam duyuruları ve kartların adı geçenler zamana göre dizilir', () => {
+  const card = { id: 'x', type: 'oyun', title: 'Clash Royale', source: '', cover: '', tags: ['telefon'] };
+  const library = { games: [{ source: 'steam:7', title: 'Hades', cover: 'k' }], news: [[7, 'Yama', 'https://s/1', 50, ''], [8, 'Bilinmeyen', 'https://s/2', 60, '']] };
+  const press = [{ title: 'Clash Royale turnuvası', link: 'https://h/1', site: 'Atarita', at: 90, summary: '', image: '' }, { title: 'Başka haber', link: 'https://h/2', site: 'Atarita', at: 95, summary: '', image: '' }];
+  assert.deepEqual(ownStories([card], library, press).map((s) => [s.game.title, s.title]), [['Clash Royale', 'Clash Royale turnuvası'], ['Hades', 'Yama']]);
+  assert.deepEqual(ownStories([], null, press), []);
 });

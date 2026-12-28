@@ -54,6 +54,7 @@ Bağlantıların adımları sitede **Bağlantılar** penceresinde yazar (`games-
 - **Steam** (`backend/games/steam.js`): saatler her yayında yenilenir, kartı olan oyunlarda yalnızca ileri gider. Repo ve site herkese açık olduğu için kitaplık `data/steam.json` içinde şifreli durur (`frontend/src/lock.js`). Kilidi `HOBI_KODU` açar; site onu giriş yapan hesabın numarasından üretir ve yalnızca hesabın sahibine gösterir. Toplayıcının kayıtlarına oyun adı ya da sayısı yazma, Actions kayıtları da herkese açıktır.
 - **Play Store**: Google kullanıcının oyunlarını veren bir bağlantı sunmaz. Google Takeout'tan inen dosya tarayıcıda okunur (`zip.js`) ve o cihazda kalır; oynama süresi içinde yoktur.
 - **IGDB** (`backend/games/igdb.js`): arama listesi ve süreler günde bir yenilenir.
+- **Haberler** (`backend/games/news.js`, sekme `games-news.js`): Merlin’in Kazanı, Atarita ve Oyun Günlüğü'nün RSS akışından başlık, özet ve görsel alınır, haber kendi sitesinde açılır. Bedava oyunlar GamerPower'dan gelir; sayfada GamerPower bağlantısının durması kullanım şartıdır. Son oynanan 40 oyunun Steam duyuruları kitaplığı ele vereceği için `data/steam.json` içinde şifreli durur. Bunların hiçbiri anahtar istemez.
 
 Oyun adları, kapakları ve etiketleri Steam ile [IGDB](https://www.igdb.com)'den gelir. Steam verisi [Steam Web API koşullarına](https://steamcommunity.com/dev/apiterms) bağlıdır: anahtar gizli kalır, kimseyle paylaşılmaz. Bu site Valve ile bağlantılı değildir.
 
