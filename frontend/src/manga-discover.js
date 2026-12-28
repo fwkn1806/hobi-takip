@@ -1,3 +1,4 @@
+import { coverImg } from './cover.js';
 import { h } from './dom.js';
 import { KINDS } from './model.js';
 import { findMine, searchSeries } from './catalog.js';
@@ -40,7 +41,7 @@ export function createDiscover(nav) {
     const count = e.chapter - e.from;
     const turkish = turkishOf(e);
     return h('li', {}, h('button', { type: 'button', class: 'news-row', 'data-key': `event-${e.id}-${e.at}`, onclick: () => openSeries(e, nav) },
-      e.cover ? h('img', { src: e.cover, alt: '', loading: 'lazy' }) : h('span', { class: 'no-cover' }),
+      e.cover ? coverImg(e.cover, 82) : h('span', { class: 'no-cover' }),
       h('span', { class: 'news-text' },
         h('strong', {}, e.title),
         h('span', { class: 'news-chapter' }, count > 1 ? `${fmt.format(Math.floor(e.from) + 1)}-${fmt.format(e.chapter)}. bölümler` : `${fmt.format(e.chapter)}. bölüm`),

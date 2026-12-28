@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { coverImg } from './cover.js';
 import { byRecent } from './manga-stats.js';
 import { lastChapter, SLACK } from './latest.js';
 import { tagName } from './manga-tags.js';
@@ -19,8 +20,19 @@ function drawing(kind, name, make) {
   return drawn.get(key);
 }
 
-function coverImage(src) {
-  return h('div', { class: 'art art-cover' }, h('img', { src, alt: '', loading: 'lazy' }));
+/** Kartın kapağı. +1 her basıldığında yeniden yüklenip göz kırpmasın diye aynı resim kullanılır. */
+const covers = new Map();
+function coverImage({ id, cover }, wide) {
+  const size = !wide ? 'card' : matchMedia('(max-width: 760px)').matches ? 'phone' : 'wide';
+  const key = `${size}:${id}:${cover}`;
+  if (!covers.has(key)) {
+    const el = h('div', { class: 'art art-cover' }, coverImg(cover, size === 'wide' ? 560 : 370, {
+      // Özgünü küçük olan kapak geniş karta gerilmez, dar durur.
+      onload: (e) => { if (size === 'wide') el.classList.toggle('narrow', e.target.naturalWidth < 560); },
+    }));
+    covers.set(key, el);
+  }
+  return covers.get(key);
 }
 
 /** Okunan seri: ilki geniş el parşömeni, diğerleri asma parşömen. Kapağı varsa resmin yerini alır. */
@@ -38,7 +50,7 @@ function scroll(item, wide, actions) {
   return h('article', { class: `hang silk-${hash(item.title) % 5}${wide ? ' wide' : ''}${item.cover ? ' has-cover' : ''}` },
     h('div', { class: 'sheet' },
       wide && drawing(item.cover ? 'wide-plain' : 'wide', item.title, (name) => handscrollArt(name, !item.cover)),
-      item.cover ? coverImage(item.cover)
+      item.cover ? coverImage(item, wide)
         : wide ? drawing('hero', item.title, (name) => scrollArt(name, 3)) : drawing('tall', item.title, (name) => scrollArt(name)),
       h('div', { class: 'words' },
         h('h3', {}, item.title),
@@ -67,7 +79,7 @@ function row(item, actions) {
     ? [item.progress ? `${fmt.format(item.progress)}. bölümde bıraktın` : 'Başlamadan bıraktın']
     : [item.creator, item.total && `${fmt.format(item.total)} bölüm`]).filter(Boolean).join(', ');
   return h('li', {},
-    item.cover ? h('img', { class: 'thumb', src: item.cover, alt: '', loading: 'lazy' })
+    item.cover ? coverImg(item.cover, 58, { class: 'thumb' })
       : h('span', { class: `${dropped ? 'rolled' : 'booklet'} cloth-${hash(item.title) % 6}`, 'aria-hidden': 'true' }, !dropped && h('span', {}, item.title)),
     h('button', { type: 'button', class: 'next-name', 'data-key': `edit-${item.id}`, onclick: () => actions.edit(item) },
       h('strong', {}, item.title), info && h('span', {}, info), turkish && h('span', { class: 'tr' }, turkishShort(turkish))),

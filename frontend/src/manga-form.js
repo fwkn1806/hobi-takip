@@ -2,6 +2,7 @@ import { h, showDialog } from './dom.js';
 import { KINDS, normalizeItem, today, TYPES } from './model.js';
 import { catalogFields, chaptersOf } from './catalog.js';
 import { chapterField } from './chapter-field.js';
+import { coverImg } from './cover.js';
 import { findSeries, isFree, lastChapter, rejectMatch, setFree } from './latest.js';
 import { GENRES } from './manga-tags.js';
 import { hash, scrollArt } from './ink.js';
@@ -87,7 +88,7 @@ export function openMangaForm(item, actions, title = '') {
   function draw() {
     const { source, title: heading } = current();
     const src = found ? catalogFields(found).cover : start.cover;
-    if (src) cover.replaceChildren(h('img', { src, alt: '' }));
+    if (src) cover.replaceChildren(coverImg(src, 230));
     else { cover.innerHTML = scrollArt(heading || 'Yeni seri'); }
     const limit = limitNow();
     chapter.limit(limit, isFree(current()));

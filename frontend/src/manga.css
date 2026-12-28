@@ -148,6 +148,8 @@ body.is-manga { color-scheme: dark; background: #0e1626; }
 .wide.has-cover .art-wide-plain { opacity: .6; mask: linear-gradient(90deg, #000 38%, transparent 60%); }
 .wide .art-cover { inset: 0 0 0 auto; width: min(50%, 540px); }
 .wide .art-cover img { height: 100%; object-position: 50% 24%; mask: linear-gradient(to right, var(--melt)); }
+.wide .art-cover.narrow { width: 280px; }
+.wide .art-cover.narrow img { mask: linear-gradient(to right, transparent, rgb(0 0 0 / .5) 14%, #000 30%); }
 
 .blank { max-width: 46ch; font-size: 1.1rem; color: #d5dcec; }
 
