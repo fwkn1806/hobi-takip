@@ -27,7 +27,7 @@ const STEAM_TROUBLE = {
   profile: 'Profilin bulunamadı. STEAM_PROFIL alanına profil sayfanın adresini yapıştır.',
   code: 'HOBI_KODU eksik, o yüzden kitaplığın alınmadı. Aşağıdaki kodu ekle.',
   lock: 'Kitaplık geldi ama kod uymuyor. HOBI_KODU alanına aşağıdaki kodu yeniden yapıştır.',
-  empty: 'Steam oyunlarını göstermedi. Steam’de Profil, Gizlilik ayarları altında “Oyun ayrıntıları”nı herkese açık yap.',
+  empty: 'Steam oyunlarını göstermedi. Gizlilik ayarlarında profilini ve oyun ayrıntılarını herkese açık yap.',
   error: 'Steam’e şu an ulaşılamadı. Bir sonraki yenilemede tekrar denenecek.',
 };
 
@@ -45,13 +45,14 @@ export function openGameLinks({ library, code, add, onclose }) {
     const lib = library();
     const ok = lib?.status === 'ok' && lib.games;
     const steps = h('ol', {},
-      h('li', {}, out('https://steamcommunity.com/dev/apikey', 'Steam’in anahtar sayfasını'), ' aç, alan adı kutusuna ', copy('fwkn1806.github.io'), ' yaz ve anahtarı al.'),
+      h('li', {}, out('https://steamcommunity.com/dev/apikey', 'Steam’in anahtar sayfasını'), ' aç, alan adı kutusuna ', copy('fwkn1806.github.io'), ' yaz ve anahtarı al. Steam anahtarı, mağazada en az 5 dolar harcamış hesaplara veriyor.'),
+      h('li', {}, out('https://steamcommunity.com/my/edit/settings', 'Steam gizlilik ayarlarında'), ' profilini ve oyun ayrıntılarını herkese açık yap, yoksa Steam oyunlarını göstermeyebilir.'),
       h('li', {}, out(SECRETS, 'GitHub’daki gizli alanlar sayfasında'), ' üç kayıt oluştur. Her birinde “Name” kutusuna ilkini, “Secret” kutusuna ikincisini yaz:',
         h('ul', { class: 'g-secrets' },
           field('STEAM_API_KEY', 'Steam’in verdiği anahtar'),
           field('STEAM_PROFIL', 'Steam profil sayfanın adresi'),
           h('li', {}, copy('HOBI_KODU'), code() ? copy(code()) : h('span', {}, 'Kod hazırlanıyor')))),
-      h('li', {}, out(RUN, 'Yenileme sayfasında'), ' “Run workflow” düğmesine bas. Üç dört dakika sonra bu sayfayı yenile.'));
+      h('li', {}, out(RUN, 'Yenileme sayfasında'), ' “Run workflow” düğmesine bas. Altı yedi dakika sonra bu sayfayı yenile.'));
     steam.replaceChildren(h('h3', {}, 'Steam'),
       !lib ? status('Bakılıyor…', '') : ok ? status(`Bağlı. Kitaplığında ${lib.games.length} oyun var, son yenileme ${time.format(lib.checkedAt)}.`, 'ok')
         : lib.status === 'none' ? status('Henüz bağlı değil.', '') : status(STEAM_TROUBLE[lib.status] ?? STEAM_TROUBLE.error, 'bad'),
