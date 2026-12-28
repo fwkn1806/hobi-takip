@@ -4,6 +4,7 @@ import { TYPES, STATUSES, normalizeItem, filterItems, today } from './model.js';
 import { computeStats, finishedYears } from './stats.js';
 import { timelineChart, genreChart, hideTip } from './charts.js';
 import { createStore } from './store.js';
+import { createHome } from './home.js';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -176,6 +177,7 @@ function shelfView() {
       type: 'button', 'aria-pressed': String(state[name] === v),
       onclick: (e) => {
         state[name] = v;
+        if (name === 'type') history.replaceState(null, '', v === 'all' ? '#raf' : `#${v}`);
         for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
         draw();
       },
@@ -189,7 +191,10 @@ function shelfView() {
         h('p', {}, 'Okuduğun bir kitabı, oynadığın bir oyunu veya dinlediğin bir albümü ekleyerek başla.'),
         h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'İlk kaydı ekle')));
     } else if (!list.length) {
-      results.replaceChildren(h('p', { class: 'empty' }, 'Bu filtrelere uyan kayıt yok.'));
+      const untouched = state.type !== 'all' && !state.items.some((i) => i.type === state.type);
+      results.replaceChildren(h('div', { class: 'empty' },
+        h('p', {}, untouched ? 'Bu hobide henüz kayıt yok.' : 'Bu filtrelere uyan kayıt yok.'),
+        untouched && h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'İlk kaydı ekle')));
     } else if (state.status === 'all') {
       results.replaceChildren(...Object.entries(STATUSES).flatMap(([s, label]) => {
         const group = list.filter((i) => i.status === s);
@@ -249,26 +254,53 @@ function statsView() {
 }
 
 /* ---------- Sayfa ---------- */
-function signInView() {
-  return h('main', { class: 'signin' },
-    h('img', { src: './icon.svg', alt: '', width: 72, height: 72 }),
-    h('h1', {}, 'Hobi Takip'),
-    h('p', {}, 'Kitapların, oyunların ve müziklerin tek rafta. Her cihazından ulaş.'),
-    h('button', {
-      type: 'button', class: 'primary',
-      onclick: () => store.signIn().catch((e) => {
-        if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) return;
-        console.error(e);
-        toast(e.code === 'auth/popup-blocked' ? 'Tarayıcı giriş penceresini engelledi. Açılır pencerelere izin ver.' : `Giriş yapılamadı (${e.code ?? 'bilinmeyen hata'}).`);
-      }),
-    }, 'Google ile giriş yap'));
+async function signIn() {
+  if (!store?.signIn) return false;
+  try {
+    await store.signIn();
+    return true;
+  } catch (e) {
+    if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) return false;
+    console.error(e);
+    toast(e.code === 'auth/popup-blocked' ? 'Tarayıcı giriş penceresini engelledi. Açılır pencerelere izin ver.' : `Giriş yapılamadı (${e.code ?? 'bilinmeyen hata'}).`);
+    return false;
+  }
 }
+
+function go(hash) {
+  if (location.hash === hash) render();
+  else location.hash = hash;
+}
+
+/** Adresteki hobi, rafın filtresini belirler: #kitap, #oyun, #muzik veya hepsi için #raf. */
+function readRoute() {
+  const name = location.hash.slice(1);
+  if (Object.hasOwn(TYPES, name)) state.type = name;
+  else if (name === 'raf') state.type = 'all';
+  return Object.hasOwn(TYPES, name) || name === 'raf' ? 'raf' : name === 'istatistik' ? name : 'home';
+}
+
+let home;
+const themeColors = [...document.querySelectorAll('meta[name=theme-color]')].map((el) => [el, el.content]);
 
 function render() {
   hideTip();
-  if (state.user === null) { app.replaceChildren(signInView()); return; }
+  const route = readRoute();
+  const onHome = route === 'home' || state.user === null;
+  document.body.classList.toggle('is-home', onHome);
+  for (const [el, color] of themeColors) el.content = onHome ? '#1d3c96' : color;
+  if (onHome) {
+    if (!home) {
+      home = createHome({ signIn, go });
+      home.el.classList.add('intro');
+    }
+    home.update(state);
+    if (!home.el.isConnected) app.replaceChildren(home.el);
+    return;
+  }
+  home?.el.classList.remove('intro');
   if (!state.user || !state.items) { app.replaceChildren(h('p', { class: 'boot' }, 'Yükleniyor…')); return; }
-  const onStats = location.hash === '#istatistik';
+  const onStats = route === 'istatistik';
   const tab = (href, label, on) => h('a', { href, 'aria-current': on ? 'page' : null }, label);
   // Arama kutusunda yazarken veri gelirse odak kaybolmasın.
   const active = document.activeElement;
@@ -276,8 +308,8 @@ function render() {
 
   app.replaceChildren(
     h('header', {},
-      h('h1', {}, h('img', { src: './icon.svg', alt: '', width: 28, height: 28 }), 'Hobi Takip'),
-      h('nav', { 'aria-label': 'Sayfalar' }, tab('#raf', 'Rafım', !onStats), tab('#istatistik', 'İstatistik', onStats)),
+      h('h1', {}, h('a', { href: '#' }, h('img', { src: './icon.svg', alt: '', width: 28, height: 28 }), 'Hobi Takip')),
+      h('nav', { 'aria-label': 'Sayfalar' }, tab('#', 'Giriş', false), tab('#raf', 'Rafım', !onStats), tab('#istatistik', 'İstatistik', onStats)),
       h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'Kayıt ekle')),
     store.mode === 'local' ? h('p', { class: 'notice' }, 'Deneme modu: kayıtlar yalnızca bu tarayıcıda duruyor. Cihazlar arası eşitleme için README’deki Firebase adımlarını tamamla.') : '',
     onStats ? statsView() : shelfView(),
@@ -303,6 +335,7 @@ addEventListener('resize', () => {
 });
 addEventListener('scroll', hideTip, { passive: true });
 
+render();
 createStore().then((s) => {
   store = s;
   store.start({
@@ -312,5 +345,6 @@ createStore().then((s) => {
   });
 }).catch((err) => {
   console.error(err);
+  document.body.classList.remove('is-home');
   app.replaceChildren(h('p', { class: 'boot' }, 'Site başlatılamadı. Sayfayı yenile; sürerse src/firebase-config.js değerlerini kontrol et.'));
 });
