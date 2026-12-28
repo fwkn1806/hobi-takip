@@ -43,18 +43,18 @@ function scroll(item, wide, actions) {
       h('div', { class: 'words' },
         h('h3', {}, item.title),
         item.creator && h('p', { class: 'by' }, item.creator),
-        h('p', { class: `chapter${actions.bumped === item.id ? ' bump' : ''}` }, h('strong', { class: chapter.length > 3 ? 'tight' : null }, chapter), '. bölüm'),
-        h('p', { class: 'left-info' }, wrong ? `Bu serinin son bölümü ${fmt.format(last)}`
+        h('p', { class: `chapter${actions.bumped === item.id ? ' bump' : ''}` }, 'Bölüm ', h('strong', { class: chapter.length > 3 ? 'tight' : null }, chapter)),
+        end ? h('div', { class: 'path', role: 'img', 'aria-label': `Son bölüm ${fmt.format(end)}` }, h('div', {}, h('i', { style: `width:${Math.min(100, (read / end) * 100)}%` })), read < end && fmt.format(end)) : null,
+        h('p', { class: `left-info state${wrong ? ' alarm' : ''}` }, wrong ? `Bu serinin son bölümü ${fmt.format(last)}`
           : finished ? 'Son bölüme geldin' : caughtUp ? 'Son çıkan bölümdesin, yenisi bekleniyor'
-          : end ? `${fmt.format(Math.ceil(end - read))} bölüm kaldı, son bölüm ${fmt.format(end)}` : 'Seri devam ediyor'),
+          : end ? `${fmt.format(Math.ceil(end - read))} bölüm kaldı` : 'Seri devam ediyor'),
         !wrong && turkish && h('p', { class: 'left-info' }, turkishFor(turkish, progress)),
-        end ? h('div', { class: 'bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, (read / end) * 100)}%` })) : null,
         h('div', { class: 'controls' },
           wrong
             ? h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), onclick: () => actions.fix(item, last) }, `${fmt.format(last)}. bölüm yap`)
             : finished
             ? h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), onclick: () => actions.finish(item) }, 'Bitirdim')
-            : h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), disabled: caughtUp, 'aria-label': `${item.title}: bir bölüm okudum`, onclick: () => actions.step(item, 1) }, '+1 bölüm'),
+            : !caughtUp && h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), 'aria-label': `${item.title}: bir bölüm okudum`, onclick: () => actions.step(item, 1) }, '+1 bölüm'),
           h('button', { type: 'button', class: 'quiet', 'data-key': key('minus'), disabled: !progress, 'aria-label': `${item.title}: bir bölüm geri al`, onclick: () => actions.step(item, -1) }, '−1'),
           h('button', { type: 'button', class: 'quiet', 'data-key': key('edit'), 'aria-label': `${item.title}: düzenle`, onclick: () => actions.edit(item) }, 'Düzenle')))));
 }
@@ -144,7 +144,8 @@ export function createMine(actions) {
           type: 'button', 'data-key': `part-${v}`, 'aria-pressed': String(part === v), onclick: () => { part = v; draw(); },
         }, label, h('small', {}, fmt.format(n)))), picker),
       ...PARTS.map(([s, t]) => section(s, t)).filter(Boolean));
-    if (key) el.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+    // Son bölüme gelince +1 düğmesi kalkar; odak yanındaki düğmede kalsın.
+    if (key) [key, key.replace('plus-', 'minus-')].map((k) => el.querySelector(`[data-key="${CSS.escape(k)}"]`)).find(Boolean)?.focus({ preventScroll: true });
   }
 
   return {
