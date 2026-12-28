@@ -4,6 +4,9 @@ on:
   push:
     branches: [main, claude/jolly-cannon-e0yo56]
   workflow_dispatch:
+  # Keşfet sekmesindeki yeni bölümler için birkaç saatte bir yeniden yayınlanır.
+  schedule:
+    - cron: '23 */3 * * *'
 
 permissions:
   contents: read
@@ -32,6 +35,10 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm test
+      - run: npm run test:chapters
+        working-directory: backend
+      - name: Yeni bölümleri topla
+        run: node ../backend/new-chapters/collect.js public/data
       - run: npm run build
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

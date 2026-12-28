@@ -3,7 +3,7 @@
 export const TYPES = {
   kitap: {
     slug: 'manga', label: 'Manga', plural: 'Mangalar', creator: 'Yazar veya çizer',
-    status: { planned: 'Okunacak', active: 'Okuyorum', done: 'Okudum' },
+    status: { planned: 'Okunacak', active: 'Okuyorum', done: 'Okudum', dropped: 'Yarım bıraktım' },
     progress: 'Kaldığım bölüm', total: 'Toplam bölüm',
   },
   oyun: {
@@ -18,7 +18,10 @@ export const TYPES = {
   },
 };
 
-export const STATUSES = { active: 'Devam eden', planned: 'Sırada', done: 'Biten' };
+export const STATUSES = { active: 'Devam eden', planned: 'Sırada', dropped: 'Yarım kalan', done: 'Biten' };
+
+/** Çizgi roman çeşitleri: Kore, Çin ve Japon. */
+export const KINDS = { manhwa: 'Manhwa', manhua: 'Manhua', manga: 'Manga' };
 
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -45,7 +48,8 @@ export function normalizeItem(raw) {
   const title = text(raw.title, 200);
   if (!title) return null;
   const type = TYPES[raw.type];
-  const status = Object.hasOwn(STATUSES, raw.status) ? raw.status : 'planned';
+  const status = Object.hasOwn(type.status, raw.status) ? raw.status : 'planned';
+  const createdAt = Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now();
   const rating = Math.round(Number(raw.rating));
   return {
     id: typeof raw.id === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(raw.id) ? raw.id : crypto.randomUUID(),
@@ -59,7 +63,13 @@ export function normalizeItem(raw) {
     total: type.total ? amount(raw.total) : null,
     note: text(raw.note, 2000),
     finishedAt: status === 'done' && isDate(raw.finishedAt) ? raw.finishedAt : null,
-    createdAt: Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now(),
+    createdAt,
+    updatedAt: Number.isFinite(raw.updatedAt) ? raw.updatedAt : createdAt,
+    // Katalogdan eklenen serilerde dolu olur; elle eklenende boş kalır.
+    source: typeof raw.source === 'string' && /^[a-z]{1,20}:[0-9]{1,12}$/.test(raw.source) ? raw.source : '',
+    kind: Object.hasOwn(KINDS, raw.kind) ? raw.kind : '',
+    cover: typeof raw.cover === 'string' && raw.cover.length <= 300 && /^https:\/\/[^\s"'()\\]+$/.test(raw.cover) ? raw.cover : '',
+    tags: Array.isArray(raw.tags) ? [...new Set(raw.tags.map((t) => text(t, 40)).filter(Boolean))].slice(0, 20) : [],
   };
 }
 

@@ -18,8 +18,8 @@ const TAGLINE = {
 
 /** Hobinin öne çıkacak kayıtları: önce devam edenler, sonra en yeniler. */
 function featured(items, type) {
-  return items.filter((i) => i.type === type).sort((a, b) =>
-    (b.status === 'active') - (a.status === 'active') || b.createdAt - a.createdAt);
+  return items.filter((i) => i.type === type && i.status !== 'dropped').sort((a, b) =>
+    (b.status === 'active') - (a.status === 'active') || b.updatedAt - a.updatedAt || b.createdAt - a.createdAt);
 }
 
 /* ---------- Dövüş kitapları ---------- */

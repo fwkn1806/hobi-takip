@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mangaStats, rankOf, RANKS } from '../src/manga-stats.js';
+import { byRecent, mangaStats, rankOf, RANKS, titleKey } from '../src/manga-stats.js';
 
 test('okunan bölümler durumuna göre sayılır', () => {
   assert.deepEqual(mangaStats([
@@ -8,8 +8,9 @@ test('okunan bölümler durumuna göre sayılır', () => {
     { status: 'done', total: null, progress: 40 },
     { status: 'active', total: 500, progress: 12.5 },
     { status: 'active', total: 500, progress: null },
-    { status: 'planned', total: 327, progress: null },
-  ]), { chapters: 214, series: 3 });
+    { status: 'planned', total: 327, progress: 9 },
+    { status: 'dropped', total: 90, progress: 6 },
+  ]), { chapters: 220, series: 4 });
 });
 
 test('rütbe okunan bölümle yükselir', () => {
@@ -18,4 +19,16 @@ test('rütbe okunan bölümle yükselir', () => {
   assert.equal(rankOf(50).name, 'Üçüncü sınıf savaşçı');
   assert.equal(rankOf(1750).percent, 50);
   assert.deepEqual(rankOf(25000), { name: RANKS.at(-1)[1], next: null, left: 0, percent: 100 });
+});
+
+test('son okunan seri başa gelir', () => {
+  const list = [{ id: 'a', updatedAt: 1, createdAt: 9 }, { id: 'b', updatedAt: 5, createdAt: 1 }, { id: 'c', updatedAt: 5, createdAt: 2 }];
+  assert.deepEqual(list.sort(byRecent).map((i) => i.id), ['c', 'b', 'a']);
+});
+
+test('aynı serinin farklı yazılışları eşleşir', () => {
+  assert.equal(titleKey('Nano  Machine!'), titleKey('nano machine'));
+  assert.equal(titleKey('IRON Fist'), titleKey('ıron fist'));
+  assert.equal(titleKey('Pokémon'), titleKey('Pokemon'));
+  assert.notEqual(titleKey('Gosu'), titleKey('Gosu 2'));
 });

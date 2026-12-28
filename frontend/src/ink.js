@@ -147,21 +147,21 @@ export function scrollArt(name, theme = hash(name) % 5) {
     () => bamboo(seed, w, h, INK),
     () => `${far}${plum(seed, w + 6, 112 + r() * 20, 3, 250, { bark: INK, petal: '#c8434a', heart: '#f0d9a8' })}`,
     () => `<circle cx="168" cy="130" r="62" fill="none" stroke="${INK}" stroke-width="7" opacity=".2"/>${far}${mist(peak, 220, 390, 0.95)}<g transform="translate(176 ${f(crest(peak, 176) + 3)}) scale(.62)">${master(INK, RED)}</g>`,
-    () => `${far}${mist(ridge(seed + 3, w, h, 352, [[140, 26, 150]]), 320, 390, 0.85)}<g transform="translate(204 276) rotate(7) scale(.8)"><path d="M-4.500 0L-5.500-168L0-180V0Z" fill="#6d7078"/><path d="M4.500 0L5.500-168L0-180V0Z" fill="${INK}" transform="translate(0 0)"/><g transform="translate(0 -172)"><path d="M-22-4Q0 6 22-4L19 5Q0 13-19 5Z" fill="${INK}"/><rect x="-3.500" y="-46" width="7" height="44" fill="${INK}"/><circle cy="-50" r="6.500" fill="${INK}"/><path d="M0-52C12-44 20-26 15-2L24 26L14 22L9 30L8 2C10-18 6-36 0-46Z" fill="${RED}"/></g></g>`,
+    () => `${far}${mist(ridge(seed + 3, w, h, 352, [[140, 26, 150]]), 320, 390, 0.85)}<g transform="translate(184 276) rotate(7) scale(.8)"><path d="M-4.500 0L-5.500-168L0-180V0Z" fill="#6d7078"/><path d="M4.500 0L5.500-168L0-180V0Z" fill="${INK}" transform="translate(0 0)"/><g transform="translate(0 -172)"><path d="M-22-4Q0 6 22-4L19 5Q0 13-19 5Z" fill="${INK}"/><rect x="-3.500" y="-46" width="7" height="44" fill="${INK}"/><circle cy="-50" r="6.500" fill="${INK}"/><path d="M0-52C12-44 20-26 15-2L24 26L14 22L9 30L8 2C10-18 6-36 0-46Z" fill="${RED}"/></g></g>`,
   ];
   return art(w, h, `<g ${flip}>${themes[theme]()}</g>`);
 }
 
-/** Yatay el parşömeni: ana serinin geniş manzarası. */
-export function handscrollArt(name) {
+/** Yatay el parşömeni: ana serinin geniş manzarası. Kapağın arkasında kalacaksa usta ve güneş çizilmez. */
+export function handscrollArt(name, figure = true) {
   const seed = hash(name);
   const [w, h] = [1200, 380];
   const peak = ridge(seed + 2, w, h, 390, [[950, 182, 105], [1200, 80, 120], [560, 34, 160]]);
-  return art(w, h, `<circle cx="905" cy="128" r="58" fill="${RED}"/>
+  return art(w, h, `${figure ? `<circle cx="905" cy="128" r="58" fill="${RED}"/>` : ''}
     ${mist(ridge(seed, w, h, 300, [[560, 120, 110], [720, 190, 120], [1080, 210, 130], [330, 60, 130]]), 90, 320, 0.26)}
     ${mist(ridge(seed + 1, w, h, 340, [[640, 110, 120], [1160, 190, 110], [800, 80, 90]]), 150, 360, 0.5)}
     ${mist(peak, 215, 400, 0.95)}
-    <g transform="translate(950 ${f(crest(peak, 950) + 5)}) scale(.98)">${master(INK, RED)}</g>`, 'xMaxYMax');
+    ${figure ? `<g transform="translate(950 ${f(crest(peak, 950) + 5)}) scale(.98)">${master(INK, RED)}</g>` : ''}`, 'xMaxYMax');
 }
 
 const NIGHT = { bark: '#070b16', petal: '#c93a44', heart: '#f3d9a4' };

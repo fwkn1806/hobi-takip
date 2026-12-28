@@ -9,9 +9,20 @@ Site: https://fwkn1806.github.io/hobi-takip/
 | Klasör | İçinde ne var | Nerede çalışır |
 |---|---|---|
 | `frontend/` | Arayüz: raf, istatistik, kayıt formu | GitHub Pages |
-| `backend/` | Firestore güvenlik kuralları, Firebase ayarları ve kural testleri | Firebase (giriş ve veritabanı) |
+| `backend/` | Firestore güvenlik kuralları, Firebase ayarları ve testleri | Firebase (giriş ve veritabanı) |
+| `backend/new-chapters/` | Yeni bölümleri bulan toplayıcı | GitHub Actions (üç saatte bir) |
 
 Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Kayıt alanları iki yerde tanımlıdır: `frontend/src/model.js` ve `backend/firestore.rules`. Yeni bir alan eklerken ikisini birlikte değiştir; backend testleri uyumlarını denetler. Veritabanındaki iç adlar `kitap` (manga), `oyun` (video oyunu) ve `muzik`; ekranda görünen adlar `model.js` içindeki `label` alanındadır.
+
+## Manga sayfası
+
+- **Keşfet** (`manga-discover.js`): yeni bölümler. Toplayıcı, en popüler devam eden 1000 manhwa/manhua ve 400 manganın bölüm sayısına bakar; artanları `data/new-chapters.json` dosyasına yazar. Önceki sayıları yayındaki siteden okur, bu yüzden veritabanı ya da anahtar istemez. Liste son 14 günü tutar.
+- **Serilerim** (`manga-mine.js`): kendi listen.
+- **Seriler** (`manga-catalog.js`): bütün katalog, tarayıcıdan doğrudan okunur (`catalog.js`). Süzgeçteki etiketler ve Türkçeleri `manga-tags.js` içindedir.
+
+Seri bilgileri, kapaklar ve bölüm sayıları [MangaBaka](https://mangabaka.org) ve kaynaklarından (AniList, MyAnimeList, MangaUpdates) gelir. MangaBaka verisi [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) lisanslıdır: ticari olmayan kullanım, kaynak belirtilerek. Dakikada en fazla 30 arama yapılabilir.
+
+GitHub, 60 gün hiç değişiklik yapılmayan açık repolarda zamanlanmış işleri durdurur. Keşfet yenilenmez olursa **Actions** sekmesinden "Siteyi yayınla" işini yeniden aç.
 
 ## Frontend
 
@@ -24,14 +35,15 @@ npm run dev     # bilgisayarında çalıştırır
 npm test        # kayıt ve istatistik hesapları
 ```
 
-Her push'tan sonra GitHub Actions testleri çalıştırır ve siteyi kendiliğinden yayınlar.
+Her push'tan sonra ve üç saatte bir GitHub Actions testleri çalıştırır, yeni bölümleri toplar ve siteyi yayınlar.
 
 ## Backend
 
 ```bash
 cd backend
 npm install
-npm test        # güvenlik kuralları (Java 25 gerekir)
+npm run test:chapters   # yeni bölüm hesapları
+npm run test:rules      # güvenlik kuralları (Java 25 gerekir)
 ```
 
 Kurallar kendiliğinden yayınlanmaz. `firestore.rules` değişince içeriğini Firebase konsolunda **Firestore Database > Rules** sekmesine yapıştırıp **Publish**'e bas. Terminalden yapmak istersen `npx firebase-tools login` ile giriş yapıp `npm run deploy` çalıştır.

@@ -42,3 +42,16 @@ test('arama Türkçe harflere uyar, filtre ve sıralama çalışır', () => {
   assert.deepEqual(names({ sort: 'title' }), ['Celeste', 'Çalıkuşu', 'İnce Memed']);
   assert.deepEqual(names({ sort: 'rating' }), ['Celeste', 'İnce Memed', 'Çalıkuşu']);
 });
+
+test('yarım bırakma yalnızca mangada var, eski kaydın son okuma tarihi eklenme tarihidir', () => {
+  assert.equal(normalizeItem({ type: 'kitap', title: 'A', status: 'dropped' }).status, 'dropped');
+  assert.equal(normalizeItem({ type: 'muzik', title: 'A', status: 'dropped' }).status, 'planned');
+  assert.equal(normalizeItem({ type: 'kitap', title: 'A', createdAt: 5 }).updatedAt, 5);
+});
+
+test('katalog bilgileri denetlenir', () => {
+  const ok = normalizeItem({ type: 'kitap', title: 'A', source: 'anilist:12', kind: 'manhwa', cover: 'https://a.test/k.jpg', tags: ['Wuxia', 'Wuxia', ' ', 3] });
+  assert.deepEqual([ok.source, ok.kind, ok.cover, ok.tags], ['anilist:12', 'manhwa', 'https://a.test/k.jpg', ['Wuxia']]);
+  const bad = normalizeItem({ type: 'kitap', title: 'A', source: 'x', kind: 'toString', cover: 'javascript:alert(1)', tags: 'x' });
+  assert.deepEqual([bad.source, bad.kind, bad.cover, bad.tags], ['', '', '', []]);
+});

@@ -20,9 +20,15 @@ after(() => env.cleanup());
 test('kullanıcı kendi kaydını yazar, okur, siler', async () => {
   await assertSucceeds(setDoc(at('ali'), valid));
   await assertSucceeds(setDoc(at('ali'), { ...valid, progress: 12.5, rating: 0, finishedAt: null }));
+  await assertSucceeds(setDoc(at('ali'), { ...valid, status: 'dropped', source: 'anilist:30002', kind: 'manhwa', cover: 'https://ornek.test/kapak.jpg', tags: ['Wuxia', 'Dövüş'] }));
   await assertSucceeds(getDoc(at('ali')));
   await assertSucceeds(getDocs(collection(env.authenticatedContext('ali').firestore(), 'users/ali/items')));
   await assertSucceeds(deleteDoc(at('ali')));
+});
+
+test('yeni alanları olmayan eski kayıt da yazılabilir', async () => {
+  const { updatedAt, source, kind, cover, tags, ...old } = valid;
+  await assertSucceeds(setDoc(at('ali'), old));
 });
 
 test('başkası ve giriş yapmamış kişi erişemez', async () => {
@@ -40,7 +46,10 @@ test('bozuk kayıt yazılamaz', async () => {
     { ...valid, title: '' }, { ...valid, title: 'a'.repeat(201) }, { ...valid, note: 'a'.repeat(2001) },
     { ...valid, rating: 6 }, { ...valid, rating: 2.5 }, { ...valid, total: -1 }, { ...valid, progress: '5' },
     { ...valid, finishedAt: 'dün' },
+    { ...valid, updatedAt: 'x' }, { ...valid, source: 'x' }, { ...valid, source: 5 }, { ...valid, kind: 'film' },
+    { ...valid, cover: 'http://a.test/x.jpg' }, { ...valid, cover: `https://a.test/${'a'.repeat(300)}` },
+    { ...valid, tags: 'x' }, { ...valid, tags: [{ a: 1 }] }, { ...valid, tags: Array(21).fill('a') }, { ...valid, tags: ['a'.repeat(801)] },
   ];
-  for (const data of bad) await assertFails(setDoc(at('ali'), data));
+  for (const data of bad) await assertFails(setDoc(at('ali'), data)).catch((e) => { throw new Error(`${e.message} ${JSON.stringify(data).slice(0, 400)}`); });
   await assertFails(setDoc(at('ali', 'ali', 'a'.repeat(65)), valid));
 });

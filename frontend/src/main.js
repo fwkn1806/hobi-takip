@@ -5,7 +5,7 @@ import { computeStats, finishedYears } from './stats.js';
 import { timelineChart, genreChart, hideTip } from './charts.js';
 import { createStore } from './store.js';
 import { createHome } from './home.js';
-import { mangaView } from './manga.js';
+import { createManga, TABS } from './manga.js';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -33,7 +33,11 @@ function fail(err) {
     : 'İşlem tamamlanamadı. Bağlantını kontrol edip tekrar dene.');
 }
 // Çevrimdışıyken bulut yazması bağlantı gelene kadar bekler; arayüz onu beklemez.
-const save = (items) => store.save(items).catch(fail);
+const save = (items) => store.save(items).then((result) => {
+  if (result !== 'trimmed' || save.warned) return;
+  save.warned = true;
+  toast('Kaydedildi, ama kapak ve etiketler saklanamadı. Firebase’de yeni güvenlik kurallarını yayınla.');
+}).catch(fail);
 
 /* ---------- Kayıt formu ---------- */
 function openForm(item) {
@@ -87,7 +91,8 @@ function openForm(item) {
     ].filter(Boolean));
   }
   function drawStatus(current) {
-    statusBox.replaceChildren(radios('status', Object.entries(TYPES[picked('type')].status), current, 'segmented'));
+    const options = TYPES[picked('type')].status;
+    statusBox.replaceChildren(radios('status', Object.entries(options), Object.hasOwn(options, current) ? current : 'active', 'segmented'));
   }
   function drawDate() {
     dateBox.replaceChildren(picked('status') === 'done'
@@ -104,7 +109,9 @@ function openForm(item) {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(form));
-    const next = normalizeItem({ ...data, id: item?.id, createdAt: item?.createdAt });
+    // Hobi değişmediyse kapak gibi formda görünmeyen bilgiler korunur.
+    const base = item?.type === data.type ? item : { id: item?.id, createdAt: item?.createdAt };
+    const next = normalizeItem({ ...base, ...data, updatedAt: Date.now() });
     if (!next) { form.elements.title.focus(); return; }
     save([next]);
     dialog.close();
@@ -295,35 +302,54 @@ function change(item, patch) {
 }
 const mangaActions = {
   get bumped() { return bumped; },
-  add: () => openForm(),
+  add() {
+    state.type = 'kitap';
+    openForm();
+  },
   edit: openForm,
+  addSeries(fields) {
+    const item = normalizeItem({ ...fields, type: 'kitap', finishedAt: null });
+    state.items = [...state.items, item];
+    render();
+    save([item]);
+    toast(`“${item.title}” listene eklendi.`, { label: 'Geri al', run: () => store.remove(item.id).catch(fail) });
+  },
+  enrich(item, fields) {
+    change(item, fields);
+    toast(`“${item.title}” için kapak ve bilgiler eklendi.`, { label: 'Geri al', run: () => change(item, {}) });
+  },
   step(item, by) {
     // 10,5 gibi ara bölümlerden sonra tam sayıya döner.
     const from = item.progress ?? 0;
-    change(item, { progress: Math.max(0, by > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1) });
+    change(item, { progress: Math.max(0, by > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1), updatedAt: Date.now() });
   },
   start(item) {
-    change(item, { status: 'active' });
-    toast(`“${item.title}” okuduklarına taşındı.`, { label: 'Geri al', run: () => change(item, {}) });
+    change(item, { status: 'active', updatedAt: Date.now() });
+    toast(`“${item.title}” devam ettiklerine taşındı.`, { label: 'Geri al', run: () => change(item, {}) });
   },
   finish(item) {
-    const next = change(item, { status: 'done', finishedAt: today() });
-    toast(`“${item.title}” bitti, kütüphaneye kaldırıldı.`, { label: 'Puan ver', run: () => openForm(next) });
+    const next = change(item, { status: 'done', finishedAt: today(), updatedAt: Date.now() });
+    toast(`“${item.title}” bitti, bitirdiklerine kaldırıldı.`, { label: 'Puan ver', run: () => openForm(next) });
   },
 };
 
-/** Adresteki ad sayfayı seçer: #manga kendi sayfasını, #video-oyunu ve #muzik rafın o bölümünü açar. */
+/** Adresteki ad sayfayı seçer: #manga ve sekmeleri kendi sayfasını, #video-oyunu ve #muzik rafın o bölümünü açar. */
 function readRoute() {
-  const name = location.hash.slice(1);
+  const [name, sub] = location.hash.slice(1).split('/');
   const type = Object.keys(TYPES).find((k) => TYPES[k].slug === name);
   if (type) state.type = type;
   else if (name === 'raf') state.type = 'all';
-  if (type === 'kitap') return 'manga';
+  if (type === 'kitap') {
+    mangaTab = Object.hasOwn(TABS, sub ?? '') ? sub : 'kesfet';
+    return 'manga';
+  }
   return type || name === 'raf' ? 'raf' : name === 'istatistik' ? name : 'home';
 }
 
+let mangaTab = 'kesfet';
 let route = readRoute();
 let home;
+let manga;
 const themeColors = [...document.querySelectorAll('meta[name=theme-color]')].map((el) => [el, el.content]);
 
 function render() {
@@ -333,6 +359,7 @@ function render() {
   document.body.classList.toggle('is-home', onHome);
   document.body.classList.toggle('is-manga', onManga);
   for (const [el, color] of themeColors) el.content = onHome || onManga ? '#22355f' : color;
+  if (!onManga) manga?.leave();
   if (onHome) {
     if (!home) {
       home = createHome({ signIn, go });
@@ -345,9 +372,9 @@ function render() {
   home?.el.classList.remove('intro');
   if (!state.user || !state.items) { app.replaceChildren(h('p', { class: 'boot' }, 'Yükleniyor…')); return; }
   if (onManga) {
-    const key = document.activeElement?.dataset?.key;
-    app.replaceChildren(mangaView(state.items, mangaActions));
-    if (key) app.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+    manga ??= createManga(mangaActions);
+    manga.update(state.items, mangaTab);
+    if (!manga.el.isConnected) app.replaceChildren(manga.el);
     return;
   }
   const onStats = route === 'istatistik';
