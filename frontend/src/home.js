@@ -1,4 +1,5 @@
-import '@fontsource/young-serif/400.css';
+import '@fontsource/dela-gothic-one/latin-400.css';
+import '@fontsource/dela-gothic-one/latin-ext-400.css';
 import '@fontsource/pixelify-sans/600.css';
 import '@fontsource/shrikhand/400.css';
 import './home.css';
@@ -20,22 +21,66 @@ function featured(items, type) {
     (b.status === 'active') - (a.status === 'active') || b.createdAt - a.createdAt);
 }
 
-/* ---------- Kitap yığını ---------- */
-// Yukarıdan aşağıya: genişlik, kalınlık, soldan boşluk (yığın genişliğinin yüzdesi).
-const SPINES = [[72, 14, 13], [84, 16, 5], [76, 13, 17], [92, 18, 2], [82, 14, 12], [96, 17, 1]];
+/* ---------- Manga yığını ---------- */
+// Yatan ciltler, yukarıdan aşağıya: soldan boşluk (yığın genişliğinin yüzdesi).
+const SPINES = [9, 3, 12, 5];
 
-function books() {
-  const spines = SPINES.map(([w, t, x], n) => {
-    const title = h('span', { class: 'spine-title' });
-    return { title, el: h('span', { class: `spine spine-${n}`, style: `width:${w}cqw;height:${t}cqw;margin-left:${x}cqw` }, title, n === 0 && h('i', { class: 'ribbon' })) };
+// Dik duran cildin kapak resmi. Sabit çizim; yazılar textContent ile eklenir.
+const EYE = `
+  <path d="M0 5Q10-5 25 1L23 4Q11 0 2 7Z" fill="#14141a"/>
+  <path d="M3 7Q12 1 22 5Q21 17 12 18Q5 17 3 7Z" fill="#fff"/>
+  <ellipse cx="13" cy="10.5" rx="5.6" ry="7" fill="#14141a"/><ellipse cx="13" cy="12.5" rx="3.6" ry="4" fill="#e23a2e"/>
+  <circle cx="10.6" cy="7.4" r="2" fill="#fff"/><circle cx="15.4" cy="13.6" r="1" fill="#fff"/>`;
+const RAYS = Array.from({ length: 28 }, (_, n) => {
+  const at = (deg, r) => `${(50 + Math.cos(deg) * r).toFixed(1)} ${(112 + Math.sin(deg) * r).toFixed(1)}`;
+  const a = (n / 28) * Math.PI * 2;
+  return `M${at(a, 24 + (n % 3) * 5)}L${at(a - 0.045, 90)}L${at(a + 0.045, 90)}Z`;
+}).join('');
+const BURST = Array.from({ length: 32 }, (_, n) => {
+  const a = (n / 32) * Math.PI * 2;
+  const r = n % 2 ? 0.76 : 1;
+  return `${(50 + Math.cos(a) * 41 * r).toFixed(1)},${(113 + Math.sin(a) * 23 * r).toFixed(1)}`;
+}).join(' ');
+const COVER = `
+<svg viewBox="0 0 100 142" aria-hidden="true">
+  <defs>
+    <pattern id="tone" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="2" cy="2" r="1.05" fill="#14141a"/></pattern>
+    <clipPath id="panel-a"><path d="M5 45L95 38V73L5 81Z"/></clipPath>
+    <clipPath id="panel-b"><path d="M5 85L95 77V137H5Z"/></clipPath>
+  </defs>
+  <rect width="100" height="142" rx="1.5" fill="#fffdf6"/>
+  <g clip-path="url(#panel-a)">
+    <rect y="36" width="100" height="48" fill="#ffd9c2"/><path d="M0 36H100V46L0 58Z" fill="#14141a"/>
+    <path d="M0 58L8 66L14 56L24 64L32 53L44 61L52 51L62 58L70 49L82 55L88 46L100 50V36H0Z" fill="#14141a"/>
+    <rect y="70" width="100" height="14" fill="url(#tone)" opacity=".35"/>
+    <g class="eyes"><g transform="translate(16 57) rotate(5)">${EYE}</g><g transform="translate(84 53) scale(-1 1) rotate(8)">${EYE}</g></g>
+  </g>
+  <g clip-path="url(#panel-b)"><rect y="76" width="100" height="66" fill="#e23a2e"/><path d="${RAYS}" fill="#14141a"/></g>
+  <path d="M5 45L95 38V73L5 81ZM5 85L95 77V137H5Z" fill="none" stroke="#14141a" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="${BURST}" fill="#fff" stroke="#14141a" stroke-width="1.6" stroke-linejoin="round"/>
+  <text class="burst-1" x="50" y="113" text-anchor="middle"></text><text class="burst-2" x="50" y="122" text-anchor="middle"></text>
+</svg>`;
+
+function manga() {
+  const title = h('span', { class: 'volume-title' });
+  const volume = h('span', { class: 'volume' });
+  volume.innerHTML = COVER;
+  volume.append(title);
+  const [big, small] = volume.querySelectorAll('text');
+  const spines = SPINES.map((x, n) => {
+    const label = h('span', { class: 'spine-title' });
+    return { label, el: h('span', { class: `spine spine-${n}`, style: `margin-left:${x}cqw` }, label) };
   });
   return {
-    el: h('span', { class: 'obj books', 'aria-hidden': 'true' }, spines.map((s) => s.el)),
-    update(list) {
-      spines.forEach((s, n) => {
-        s.title.textContent = list[n]?.title ?? '';
-        s.el.classList.toggle('reading', list[n]?.status === 'active');
-      });
+    el: h('span', { class: 'obj mangas', 'aria-hidden': 'true' }, volume, spines.map((s) => s.el)),
+    update([first, ...rest]) {
+      title.textContent = first?.title ?? 'Manga';
+      title.classList.toggle('long', title.textContent.length > 12);
+      const chapter = first?.status === 'active' && first.progress;
+      big.textContent = chapter ? String(chapter) : 'Oku!';
+      small.textContent = chapter ? 'bölüm' : '';
+      big.setAttribute('y', chapter ? 114 : 118);
+      spines.forEach((s, n) => { s.label.textContent = rest[n]?.title ?? ''; });
     },
   };
 }
@@ -154,25 +199,27 @@ async function wipeTo(door, go) {
  * böylece sahne yarıda kesilip baştan oynamaz.
  */
 export function createHome({ signIn, go }) {
+  // İki kelimelik ad iki satıra bölünür.
+  const nameOf = (type) => TYPES[type].label.split(' ').map((w) => h('span', {}, w[0].toLocaleUpperCase('tr') + w.slice(1), ' '));
   let current = { user: undefined, items: null };
-  const objects = { kitap: books(), oyun: arcade(), muzik: record() };
+  const objects = { kitap: manga(), oyun: arcade(), muzik: record() };
   const lines = {};
 
   const doors = Object.keys(TYPES).map((type) => {
     lines[type] = h('span', { class: 'door-line' });
     return h('a', {
-      class: `door door-${type}`, href: `#${type}`,
+      class: `door door-${type}`, href: `#${TYPES[type].slug}`,
       async onclick(e) {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
         e.preventDefault();
         const door = e.currentTarget;
         if (current.user === null && !(await signIn())) return;
-        wipeTo(door, () => go(`#${type}`));
+        wipeTo(door, () => go(`#${TYPES[type].slug}`));
       },
     },
     h('span', { class: 'backdrop', 'aria-hidden': 'true' }),
     h('span', { class: 'stand', 'aria-hidden': 'true' }, objects[type].el),
-    h('span', { class: 'door-text' }, h('span', { class: 'door-name' }, TYPES[type].label), lines[type]));
+    h('span', { class: 'door-text' }, h('span', { class: 'door-name' }, nameOf(type)), lines[type]));
   });
 
   const side = h('div', { class: 'home-side' });

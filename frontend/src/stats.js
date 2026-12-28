@@ -15,13 +15,13 @@ export function computeStats(items, period = 'all') {
     i.status === 'done' && (period === 'all' || i.finishedAt?.startsWith(period)));
 
   const counts = emptyCounts();
-  let pages = 0;
+  let chapters = 0;
   let hours = 0;
   const ratings = [];
   const genres = new Map();
   for (const i of done) {
     counts[i.type]++;
-    if (i.type === 'kitap') pages += i.total ?? i.progress ?? 0;
+    if (i.type === 'kitap') chapters += i.total ?? i.progress ?? 0;
     if (i.type === 'oyun') hours += i.progress ?? 0;
     if (i.rating) ratings.push(i.rating);
     if (i.genre) {
@@ -51,7 +51,7 @@ export function computeStats(items, period = 'all') {
   return {
     total: done.length,
     counts,
-    pages,
+    chapters,
     hours,
     avgRating: ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null,
     undated: done.filter((i) => !i.finishedAt).length,

@@ -15,7 +15,7 @@ test('tüm zamanlar', () => {
   const s = computeStats(items);
   assert.equal(s.total, 4);
   assert.deepEqual(s.counts, { kitap: 2, oyun: 1, muzik: 1 });
-  assert.equal(s.pages, 420);
+  assert.equal(s.chapters, 420);
   assert.equal(s.hours, 12.5);
   assert.equal(s.avgRating, 4.5);
   assert.equal(s.undated, 1);
@@ -26,7 +26,7 @@ test('tüm zamanlar', () => {
 test('tek yıl aylara bölünür', () => {
   const s = computeStats(items, '2026');
   assert.equal(s.total, 2);
-  assert.equal(s.pages, 120);
+  assert.equal(s.chapters, 120);
   assert.equal(s.timeline.length, 12);
   assert.deepEqual(s.timeline[1].counts, { kitap: 1, oyun: 1, muzik: 0 });
 });

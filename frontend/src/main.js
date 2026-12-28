@@ -160,6 +160,7 @@ function card(item) {
   let detail = t.status[item.status];
   if (pct !== null) detail += `, %${pct}`;
   else if (item.type === 'oyun' && item.progress) detail = `${fmt.format(item.progress)} saat`;
+  else if (item.type === 'kitap' && item.status === 'active' && item.progress) detail = `${item.progress}. bölüm`;
   return h('li', {}, h('button', { type: 'button', class: 'item', onclick: () => openForm(item) },
     h('span', { class: `cover c-${item.type} s-${shade(item.title)}` },
       h('span', { class: 'cover-title' }, item.title),
@@ -177,7 +178,7 @@ function shelfView() {
       type: 'button', 'aria-pressed': String(state[name] === v),
       onclick: (e) => {
         state[name] = v;
-        if (name === 'type') history.replaceState(null, '', v === 'all' ? '#raf' : `#${v}`);
+        if (name === 'type') history.replaceState(null, '', v === 'all' ? '#raf' : `#${TYPES[v].slug}`);
         for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
         draw();
       },
@@ -188,7 +189,7 @@ function shelfView() {
     if (!state.items.length) {
       results.replaceChildren(h('div', { class: 'empty' },
         h('h2', {}, 'Rafın boş'),
-        h('p', {}, 'Okuduğun bir kitabı, oynadığın bir oyunu veya dinlediğin bir albümü ekleyerek başla.'),
+        h('p', {}, 'Okuduğun bir mangayı, oynadığın bir video oyununu veya dinlediğin bir albümü ekleyerek başla.'),
         h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'İlk kaydı ekle')));
     } else if (!list.length) {
       const untouched = state.type !== 'all' && !state.items.some((i) => i.type === state.type);
@@ -240,10 +241,10 @@ function statsView() {
   return h('main', { class: 'stats' },
     h('label', { class: 'period' }, h('span', {}, 'Dönem'), select),
     h('dl', { class: 'tiles' },
-      tile(fmt.format(s.counts.kitap), 'Okunan kitap'),
-      tile(fmt.format(s.counts.oyun), 'Bitirilen oyun'),
+      tile(fmt.format(s.counts.kitap), 'Okunan manga'),
+      tile(fmt.format(s.counts.oyun), 'Bitirilen video oyunu'),
       tile(fmt.format(s.counts.muzik), 'Dinlenen müzik'),
-      tile(fmt.format(s.pages), 'Okunan sayfa'),
+      tile(fmt.format(s.chapters), 'Okunan bölüm'),
       tile(fmt.format(s.hours), 'Biten oyunlarda saat'),
       tile(s.avgRating === null ? '–' : fmt.format(s.avgRating), 'Ortalama puan (5 üzerinden)')),
     s.timeline.length > 0 && h('section', { class: 'panel' },
@@ -272,12 +273,13 @@ function go(hash) {
   else location.hash = hash;
 }
 
-/** Adresteki hobi, rafın filtresini belirler: #kitap, #oyun, #muzik veya hepsi için #raf. */
+/** Adresteki hobi, rafın filtresini belirler: #manga, #video-oyunu, #muzik veya hepsi için #raf. */
 function readRoute() {
   const name = location.hash.slice(1);
-  if (Object.hasOwn(TYPES, name)) state.type = name;
+  const type = Object.keys(TYPES).find((k) => TYPES[k].slug === name);
+  if (type) state.type = type;
   else if (name === 'raf') state.type = 'all';
-  return Object.hasOwn(TYPES, name) || name === 'raf' ? 'raf' : name === 'istatistik' ? name : 'home';
+  return type || name === 'raf' ? 'raf' : name === 'istatistik' ? name : 'home';
 }
 
 let home;

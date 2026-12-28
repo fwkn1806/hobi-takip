@@ -1,6 +1,6 @@
 # Hobi Takip
 
-Kitaplarını, oyunlarını ve müziklerini tek yerde topladığın kişisel bir site. Her kaydın durumunu, puanını ve notunu tutar; bitirdiklerinden istatistik çıkarır.
+Mangalarını, video oyunlarını ve müziklerini tek yerde topladığın kişisel bir site. Her kaydın durumunu, puanını ve notunu tutar; bitirdiklerinden istatistik çıkarır.
 
 Site: https://fwkn1806.github.io/hobi-takip/
 
@@ -11,7 +11,7 @@ Site: https://fwkn1806.github.io/hobi-takip/
 | `frontend/` | Arayüz: raf, istatistik, kayıt formu | GitHub Pages |
 | `backend/` | Firestore güvenlik kuralları, Firebase ayarları ve kural testleri | Firebase (giriş ve veritabanı) |
 
-Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Kayıt alanları iki yerde tanımlıdır: `frontend/src/model.js` ve `backend/firestore.rules`. Yeni bir alan eklerken ikisini birlikte değiştir; backend testleri uyumlarını denetler.
+Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Kayıt alanları iki yerde tanımlıdır: `frontend/src/model.js` ve `backend/firestore.rules`. Yeni bir alan eklerken ikisini birlikte değiştir; backend testleri uyumlarını denetler. Veritabanındaki iç adlar `kitap` (manga), `oyun` (video oyunu) ve `muzik`; ekranda görünen adlar `model.js` içindeki `label` alanındadır.
 
 ## Frontend
 

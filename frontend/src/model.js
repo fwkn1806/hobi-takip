@@ -1,16 +1,18 @@
+// Anahtarlar (kitap, oyun, muzik) veritabanında ve güvenlik kurallarında kayıtlı iç adlardır;
+// ekranda görünen ad label, adres çubuğundaki ad slug alanındadır. "kitap" bugün mangayı tutar.
 export const TYPES = {
   kitap: {
-    label: 'Kitap', plural: 'Kitaplar', creator: 'Yazar',
+    slug: 'manga', label: 'Manga', plural: 'Mangalar', creator: 'Mangaka',
     status: { planned: 'Okunacak', active: 'Okuyorum', done: 'Okudum' },
-    progress: 'Kaldığım sayfa', total: 'Toplam sayfa',
+    progress: 'Kaldığım bölüm', total: 'Toplam bölüm',
   },
   oyun: {
-    label: 'Oyun', plural: 'Oyunlar', creator: 'Yapımcı veya platform',
+    slug: 'video-oyunu', label: 'Video oyunu', plural: 'Video oyunları', creator: 'Yapımcı veya platform',
     status: { planned: 'Oynanacak', active: 'Oynuyorum', done: 'Bitirdim' },
     progress: 'Oynama süresi (saat)', total: null,
   },
   muzik: {
-    label: 'Müzik', plural: 'Müzikler', creator: 'Sanatçı',
+    slug: 'muzik', label: 'Müzik', plural: 'Müzikler', creator: 'Sanatçı',
     status: { planned: 'Dinlenecek', active: 'Dinliyorum', done: 'Dinledim' },
     progress: null, total: null,
   },
