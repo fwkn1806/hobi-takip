@@ -42,21 +42,20 @@ Her oyun bir koleksiyon kartı (`games-card.js`). Oynananlar masada, sıradakile
 
 - **Sonu olan oyun** oynanan saatin oyunun süresine oranı kadar renklenir, bitince altın kenarlı olur. Süresi bilinmiyorsa kart yine renklenir ama yüzde yazmaz.
 - **Sonu olmayan oyun** her 100 saatte bir seviye atlar; 2, 4 ve 7. seviyede kenarı bronz, gümüş ve altın olur.
-- Oyunun nerede oynandığı ve sonunun olmadığı kaydın etiketlerinde durur (`steam`, `telefon`, `diger`, `sonsuz`). Saat `progress`, süre `total` alanındadır.
+- Oyunun nerede oynandığı ve sonunun olmadığı kaydın etiketlerinde durur (`steam`, `diger`, `sonsuz`; `telefon` yalnızca eski kartlarda). Saat `progress`, süre `total` alanındadır.
 
 Bağlantıların adımları sitede **Bağlantılar** penceresinde yazar (`games-links.js`). Hiçbiri zorunlu değildir; anahtarlar GitHub'da **Settings > Secrets and variables > Actions** altında durur:
 
 | Ad | Ne işe yarar |
 |---|---|
 | `STEAM_API_KEY`, `STEAM_PROFIL`, `HOBI_KODU` | Steam kitaplığın, saatlerin ve oyun araması |
-| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | IGDB: telefon oyunlarının kapakları, oyunların kaç saat sürdüğü |
+| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | IGDB: oyunların ortalama kaç saatte bittiği |
 
 - **Steam** (`backend/games/steam.js`): saatler her yayında yenilenir, kartı olan oyunlarda yalnızca ileri gider. Repo ve site herkese açık olduğu için kitaplık `data/steam.json` içinde şifreli durur (`frontend/src/lock.js`). Kilidi `HOBI_KODU` açar; site onu giriş yapan hesabın numarasından üretir ve yalnızca hesabın sahibine gösterir. Toplayıcının kayıtlarına oyun adı ya da sayısı yazma, Actions kayıtları da herkese açıktır.
-- **Play Store**: Google kullanıcının oyunlarını veren bir bağlantı sunmaz. Google Takeout'tan inen dosya tarayıcıda okunur (`zip.js`) ve o cihazda kalır; oynama süresi içinde yoktur.
-- **IGDB** (`backend/games/igdb.js`): arama listesi ve süreler günde bir yenilenir.
+- **IGDB** (`backend/games/igdb.js`): süreler günde bir yenilenir.
 - **Haberler** (`backend/games/news.js`, sekme `games-news.js`): Merlin’in Kazanı, Atarita ve Oyun Günlüğü'nün RSS akışından başlık, özet ve görsel alınır, haber kendi sitesinde açılır. Bedava oyunlar GamerPower'dan gelir; sayfada GamerPower bağlantısının durması kullanım şartıdır. Son oynanan 40 oyunun Steam duyuruları kitaplığı ele vereceği için `data/steam.json` içinde şifreli durur. Bunların hiçbiri anahtar istemez.
 
-Oyun adları, kapakları ve etiketleri Steam ile [IGDB](https://www.igdb.com)'den gelir. Steam verisi [Steam Web API koşullarına](https://steamcommunity.com/dev/apiterms) bağlıdır: anahtar gizli kalır, kimseyle paylaşılmaz. Bu site Valve ile bağlantılı değildir.
+Oyun adları, kapakları ve etiketleri Steam'den, oyun süreleri [IGDB](https://www.igdb.com)'den gelir. Steam verisi [Steam Web API koşullarına](https://steamcommunity.com/dev/apiterms) bağlıdır: anahtar gizli kalır, kimseyle paylaşılmaz. Bu site Valve ile bağlantılı değildir.
 
 ## Frontend
 

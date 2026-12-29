@@ -1,6 +1,6 @@
 import { h, showDialog } from './dom.js';
-import { gameTags, matchApps, searchGames } from './games-model.js';
-import { loadCatalog, playList, rememberHeroes } from './games-data.js';
+import { gameTags, searchGames } from './games-model.js';
+import { loadCatalog, rememberHeroes } from './games-data.js';
 import { calm, hoursText, picture } from './games-card.js';
 
 const PLACES = [['active', 'Masaya', 'Masada'], ['planned', 'Desteye', 'Destede'], ['done', 'Albüme', 'Albümde']];
@@ -41,7 +41,7 @@ export function openGameAdd({ actions, items, library, links }) {
       mine ? h('span', { class: 'g-has' }, PLACES.find(([s]) => s === mine.status)?.[2] ?? 'Ekli')
         : h('span', { class: 'g-acts' }, PLACES.map(([status, label]) => h('button', { type: 'button', class: 'g-btn small', 'aria-label': `${game.title}, ${label.toLocaleLowerCase('tr')} koy`, onclick: () => place(game, status) }, label))));
   }
-  const group = (title, games, note) => games.length > 0 && h('section', {}, h('h3', {}, title), note && h('p', {}, note), h('ul', { class: 'g-rows' }, games.map(row)));
+  const group = (title, games) => games.length > 0 && h('section', {}, h('h3', {}, title), h('ul', { class: 'g-rows' }, games.map(row)));
 
   function draw() {
     const q = input.value.trim();
@@ -50,27 +50,20 @@ export function openGameAdd({ actions, items, library, links }) {
     const have = new Set(library.map((g) => g.source));
     if (q) {
       const mine = searchGames(library, q, 12);
-      const phones = playList().map((a) => ({ title: a.title, platform: 'telefon', endless: true }));
-      const others = [...searchGames((catalog?.steam ?? []).filter((g) => !have.has(g.source)), q, 20), ...searchGames(catalog?.phone ?? [], q, 12)];
-      const known = new Set(others.map((g) => g.title.toLocaleLowerCase('tr')));
-      const apps = searchGames(phones, q, 6).filter((g) => !known.has(g.title.toLocaleLowerCase('tr')));
+      const others = searchGames((catalog?.steam ?? []).filter((g) => !have.has(g.source)), q, 20);
       results.replaceChildren(...[
-        group('Steam kitaplığında', mine), group('Telefonunda', apps), group('Bütün oyunlar', others),
-        h('div', { class: 'g-none' }, h('p', {}, mine.length + others.length + apps.length ? 'Aradığın bu değil mi?' : `“${q}” listelerimde yok, ama kartını kendin yapabilirsin.`),
+        group('Steam kitaplığında', mine), group('Bütün oyunlar', others),
+        h('div', { class: 'g-none' }, h('p', {}, mine.length + others.length ? 'Aradığın bu değil mi?' : `“${q}” listelerimde yok, ama kartını kendin yapabilirsin.`),
           h('button', { type: 'button', class: 'g-btn', onclick: () => manual(q) }, `“${q.length > 28 ? `${q.slice(0, 27)}…` : q}” kartını elle yap`)),
       ].filter(Boolean));
       results.scrollTop = 0;
       return;
     }
-    const { games, others } = matchApps(playList(), catalog?.phone ?? []);
-    const apps = others.map((a) => ({ title: a.title, platform: 'telefon', endless: true, cover: '' }));
     results.replaceChildren(...[
       group('Steam’de son oynadıkların', library.filter((g) => g.playedAt).slice(0, 24)),
-      group('Telefonundaki oyunlar', games),
-      group(games.length ? 'Telefonundaki diğer uygulamalar' : 'Telefonundaki uygulamalar', apps.slice(0, 60), 'Google hangisinin oyun olduğunu yazmıyor, oyun olanları sen seç.'),
-      !library.length && !games.length && !apps.length && h('div', { class: 'g-none' },
-        h('p', {}, 'Steam kitaplığını ve telefonundaki oyunları bağlarsan burada sıralanır. Bağlamadan da oyunun adını yazıp ekleyebilirsin.'),
-        h('button', { type: 'button', class: 'g-btn', onclick: () => { dialog.close(); links(); } }, 'Steam ve Play Store’u bağla')),
+      !library.length && h('div', { class: 'g-none' },
+        h('p', {}, 'Steam’i bağlarsan kitaplığın burada sıralanır. Bağlamadan da oyunun adını yazıp ekleyebilirsin.'),
+        h('button', { type: 'button', class: 'g-btn', onclick: () => { dialog.close(); links(); } }, 'Steam’i bağla')),
     ].filter(Boolean));
     results.scrollTop = top;
   }

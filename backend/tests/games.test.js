@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { collect } from '../games/collect.js';
 import { Refused } from '../games/ask.js';
-import { phoneRow } from '../games/igdb.js';
 import { steamIdOf, storeRow } from '../games/steam.js';
 import { collectNews, parseFeed } from '../games/news.js';
 import { open } from '../../frontend/src/lock.js';
@@ -21,7 +20,6 @@ function fake(over = {}) {
     GetItems: { response: { store_items: [item(7, 'Gizli Oyun')] } },
     Query: { response: { store_items: [item(1, 'Az bilinen'), item(9, 'Çok bilinen™'), item(8, 'Yetişkin', { content_descriptorids: [3] })] } },
     token: { access_token: 'x' },
-    'v4/games': [{ id: 5, name: 'Telefon Oyunu', cover: { image_id: 'co1' }, genres: [15, 11, 12], external_games: [{ external_game_source: 15, uid: 'com.ornek.oyun' }] }],
     external_games: [{ uid: '9', game: 90 }],
     game_time_to_beats: [{ game_id: 90, normally: 36000 * 2 }],
     ...over,
@@ -61,14 +59,14 @@ test('katalog çok bilinenden başlar, yetişkin içeriği almaz, süreleri ekle
   assert.deepEqual(r.games.steam.map((g) => g[1]), ['Çok bilinen', 'Az bilinen']);
   assert.deepEqual(r.games.steam[0].slice(4), [0, 'abc/library_hero.jpg?t=5', 0]);
   assert.deepEqual(r.games.lengths, { 9: 20 });
-  assert.deepEqual(r.games.phone[0].slice(0, 7), [5, 'Telefon Oyunu', '', 'Strateji, RYO', 'co1', '', 'com.ornek.oyun']);
+  assert.equal(r.games.phone, undefined);
 });
 
 test('sorun olunca eski veri kalır ve nedeni yazılır', async () => {
-  const old = { games: { at: 1, steam: [[3, 'Eski']], phone: [[4, 'Eski']], lengths: { 3: 9 }, phoneAt: 1 }, steam: { at: 1, iv: 'a', data: 'b' } };
+  const old = { games: { at: 1, steam: [[3, 'Eski']], phone: [[4, 'Eski']], lengths: { 3: 9 }, lengthsAt: 1 }, steam: { at: 1, iv: 'a', data: 'b' } };
   const r = await collect({ env, old, ask: fake({ GetTagList: new Refused(403), token: new Error('bağlantı kurulamadı') }).ask });
   assert.deepEqual([r.status.steam, r.status.catalog], ['key', 'error']);
-  assert.deepEqual([r.games.steam, r.games.phone, r.steam], [old.games.steam, old.games.phone, old.steam]);
+  assert.deepEqual([r.games.steam, r.games.lengths, r.steam], [old.games.steam, old.games.lengths, old.steam]);
   const state = async (e, o) => (await collect({ env: { ...env, ...e }, old, ask: fake(o).ask, pages: 1 })).status.steam;
   assert.equal(await state({ HOBI_KODU: '' }), 'code');
   assert.equal(await state({}, { ResolveVanityURL: { response: { success: 42 } } }), 'profile');
@@ -77,10 +75,10 @@ test('sorun olunca eski veri kalır ve nedeni yazılır', async () => {
 
 test('arama listesi günde bir, saatler her seferinde yenilenir', async () => {
   const f = fake();
-  const old = { games: { at: 1000, steam: [[3, 'Dünkü']], phone: [[4, 'Dünkü']], lengths: {}, phoneAt: 1000 } };
+  const old = { games: { at: 1000, steam: [[3, 'Dünkü']], lengths: {}, lengthsAt: 1000 } };
   const r = await collect({ env, old, ask: f.ask, now: 2000 });
   assert.equal(r.games.steam[0][1], 'Dünkü');
-  assert.ok(f.seen.some((u) => u.includes('GetOwnedGames')) && !f.seen.some((u) => u.includes('Query')));
+  assert.ok(f.seen.some((u) => u.includes('GetOwnedGames')) && !f.seen.some((u) => u.includes('Query') || u.includes('game_time')));
 });
 
 test('profil bağlantısının her biçimi tanınır', async () => {
@@ -91,7 +89,6 @@ test('profil bağlantısının her biçimi tanınır', async () => {
 
 test('eksik bilgili kayıtlar da satıra çevrilir', () => {
   assert.deepEqual(storeRow({ appid: 1, name: 'X' }, new Map()), [1, 'X', '', '', '', '', 0]);
-  assert.deepEqual(phoneRow({ id: 1, name: 'X', cover: { image_id: 'c' } }), [1, 'X', '', '', 'c', '', '', []]);
 });
 
 const rss = (...items) => `<rss><channel><title>Site</title>${items.join('')}</channel></rss>`;
@@ -113,16 +110,16 @@ test('haberler birleşir, eskiyen ve oyunla ilgisiz olan atılır, okunamayan si
     if (url.includes('merlin')) return rss(entry('Yeni oyun', `${M}yeni`, 'Mon, 28 Dec 2026 20:00:00 GMT', '<category>Oyun Haber</category>'),
       entry('Dizi', `${M}dizi`, 'Mon, 28 Dec 2026 20:00:00 GMT', '<category>Sinema/TV</category>'), entry('Başka site', 'https://kotu.example/x', 'Mon, 28 Dec 2026 20:00:00 GMT', '<category>Oyun Haber</category>'));
     if (url.includes('gamerpower')) return [
-      { type: 'Game', status: 'Active', title: 'Calico (Mobile) Giveaway', worth: '$11.99', platforms: 'Epic Games Store, Android, iOS', end_date: '2026-12-31 23:59:00', image: 'https://www.gamerpower.com/a.jpg', open_giveaway_url: 'https://www.gamerpower.com/open/calico' },
+      { type: 'Game', status: 'Active', title: 'Calico (Mobile) Giveaway', worth: '$11.99', platforms: 'Epic Games Store, Android', end_date: '2026-12-31 23:59:00', image: 'https://www.gamerpower.com/a.jpg', open_giveaway_url: 'https://www.gamerpower.com/open/calico' },
       { type: 'Game', status: 'Active', title: 'Dwarven Realms (Steam) Key Giveaway', worth: 'N/A', platforms: 'PC, Steam', end_date: 'N/A', image: '', open_giveaway_url: 'https://www.gamerpower.com/open/d' },
       { type: 'Game', status: 'Active', title: 'Bitti (Steam) Giveaway', worth: '$5', platforms: 'PC, Steam', end_date: '2026-12-27 23:59:00', image: '', open_giveaway_url: 'https://www.gamerpower.com/open/b' },
-      { type: 'Game', status: 'Active', title: 'Küçük (Itch.io) Giveaway', worth: '$5', platforms: 'PC, Itch.io', end_date: 'N/A', image: '', open_giveaway_url: 'https://www.gamerpower.com/open/k' }];
+      { type: 'Game', status: 'Active', title: 'Yalnızca telefon (Android) Giveaway', worth: '$5', platforms: 'Android, iOS', end_date: 'N/A', image: '', open_giveaway_url: 'https://www.gamerpower.com/open/k' }];
     throw new Error('yanıt gelmedi');
   };
   const old = { at: 1, news: [['Dünkü', 'https://www.atarita.com/dun/', 'Atarita', now - 864e5, '', ''], ['Eski', 'https://www.atarita.com/eski/', 'Atarita', now - 11 * 864e5, '', '']], free: [], freeAt: 0 };
   const r = await collectNews({ old, ask, now });
   assert.deepEqual(r.news.map((n) => n[0]), ['Yeni oyun', 'Dünkü']);
-  assert.deepEqual(r.free.map((f) => [f[0], f[3], f[5]]), [['Calico', 11.99, 'telefon'], ['Dwarven Realms', 0, 'steam']]);
+  assert.deepEqual(r.free.map((f) => [f[0], f[3], f[5]]), [['Calico', 11.99, 'epic'], ['Dwarven Realms', 0, 'steam']]);
   assert.equal(r.at, now);
 });
 

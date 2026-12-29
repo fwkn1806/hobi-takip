@@ -1,6 +1,7 @@
 // Oyun kartlarının kuralları. Oyunun nerede oynandığı ve sonunun olup olmadığı kaydın etiketlerinde durur.
-import { foldText, titleKey } from './titles.js';
+import { foldText } from './titles.js';
 
+// 'telefon' yalnızca eskiden yapılmış kartlarda bulunur, yeni kartta seçilmez.
 export const PLATFORMS = { steam: 'Steam', telefon: 'Telefon', diger: 'Başka yer' };
 const ENDLESS = 'sonsuz';
 /** Seviye başına saat: sonu olmayan oyunların kartı renklenmek yerine seviye atlar. */
@@ -61,43 +62,4 @@ export function mentions(headline, title) {
   if (name.join('').length < 4) return false;
   const text = words(headline);
   return text.some((_, i) => name.every((w, k) => text[i + k] === w) && !NUMBER.test(text[i + name.length] ?? ''));
-}
-
-/* ---------- Play Store dosyası ---------- */
-/**
- * Google'dan indirilen Play Store verisindeki uygulama adları, en son kurulan başta.
- * Dosyanın düzeni değişebildiği için belirli bir yere değil, "doc.title" taşıyan her kayda bakılır.
- */
-export function playApps(files) {
-  const apps = new Map();
-  const visit = (value) => {
-    if (!value || typeof value !== 'object') return;
-    if (Array.isArray(value)) { value.forEach(visit); return; }
-    const { doc } = value;
-    const title = typeof doc?.title === 'string' ? doc.title.trim() : '';
-    const kind = doc?.documentType ?? doc?.docType;
-    if (title && (typeof kind !== 'string' || /app|uygulama|game|oyun/i.test(kind))) {
-      const time = Date.parse(value.firstInstallationTime ?? value.acquisitionTime ?? value.purchaseTime ?? '') || 0;
-      const key = titleKey(title) || title;
-      if (!apps.has(key) || apps.get(key).time < time) apps.set(key, { title: title.slice(0, 200), time });
-      return;
-    }
-    Object.values(value).forEach(visit);
-  };
-  files.forEach(visit);
-  return [...apps.values()].sort((a, b) => b.time - a.time || a.title.localeCompare(b.title, 'tr'));
-}
-
-/** Uygulamaları bilinen telefon oyunlarıyla eşler: { games: tanınanlar, others: gerisi }. */
-export function matchApps(apps, phoneGames) {
-  const index = new Map();
-  for (const g of phoneGames) for (const n of [g.title, ...(g.names ?? [])]) if (!index.has(titleKey(n))) index.set(titleKey(n), g);
-  const [games, others, used] = [[], [], new Set()];
-  for (const app of apps) {
-    // "Clash Royale - Kart Oyunu" gibi eklerden önceki kısım da denenir.
-    const game = [app.title, ...app.title.split(/\s[-–|]\s|:|\(/).slice(0, 1)].map((t) => index.get(titleKey(t))).find(Boolean);
-    if (!game) others.push(app);
-    else if (!used.has(game)) { used.add(game); games.push({ ...game, time: app.time }); }
-  }
-  return { games, others };
 }

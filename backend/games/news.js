@@ -17,8 +17,8 @@ const SOURCES = [
 // Oy isteyen ve ürün satan duyurular haber sayılmaz.
 const ADS = /steam (awards|ödülleri)|merch/i;
 const FREE = 'https://www.gamerpower.com/api/giveaways?sort-by=date&type=game';
-// Steam ve telefon başta; ayrı hesap isteyen küçük siteler alınmaz.
-const STORES = [['Steam', 'steam'], ['Android', 'telefon'], ['Epic Games Store', 'epic'], ['GOG', 'gog']];
+// Bilgisayar mağazaları; ayrı hesap isteyen küçük siteler alınmaz.
+const STORES = [['Steam', 'steam'], ['Epic Games Store', 'epic'], ['GOG', 'gog']];
 
 const ENTITIES = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', hellip: '…', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', ndash: '–', mdash: '—' };
 const decode = (s) => s.replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))

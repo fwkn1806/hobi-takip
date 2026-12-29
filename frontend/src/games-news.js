@@ -5,7 +5,7 @@ import { mentions, steamId } from './games-model.js';
 import { timeAgo } from './manga-stats.js';
 
 const DAY = 864e5;
-const STORE = { steam: 'Steam', telefon: 'Telefon', epic: 'Epic Games', gog: 'GOG' };
+const STORE = { steam: 'Steam', epic: 'Epic Games', gog: 'GOG' };
 const FEED_FIRST = 18;
 const dayName = new Intl.DateTimeFormat('tr', { day: 'numeric', month: 'long' });
 /** "31 Aralık’a kadar" */
@@ -92,7 +92,7 @@ export function createNews({ links }) {
 
   function drawFree() {
     const now = Date.now();
-    const games = data.free.filter((g) => !g.end || g.end > now).slice(0, 8);
+    const games = data.free.filter((g) => STORE[g.store] && (!g.end || g.end > now)).slice(0, 8);
     free.hidden = !games.length;
     if (!games.length) return;
     free.replaceChildren(

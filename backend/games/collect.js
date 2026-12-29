@@ -2,14 +2,14 @@
 //
 // Anahtarlar GitHub'daki gizli alanlardan gelir ve hiçbiri zorunlu değildir; eksik olanın işi atlanır:
 //   STEAM_API_KEY, STEAM_PROFIL, HOBI_KODU      kitaplığın ve saatlerin (şifreli yazılır)
-//   TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET      telefon oyunları ve oyun süreleri
+//   TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET      oyunların kaç saatte bittiği
 // Kayıtlar (log) herkese açık olduğu için buraya kitaplıkla ilgili sayı ya da ad yazılmaz.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ask as realAsk, Refused } from './ask.js';
 import { collectNews, ownNews } from './news.js';
-import { lengthsOf, openIgdb, phoneGames } from './igdb.js';
+import { lengthsOf, openIgdb } from './igdb.js';
 import { ownedGames, popularGames, steamIdOf, storeItems, storeRow, tagNames } from './steam.js';
 import { open, seal } from '../../frontend/src/lock.js';
 
@@ -25,7 +25,8 @@ const problem = (e) => (e instanceof Refused ? 'key' : 'error');
  * Dönen status sitedeki "Bağlantılar" penceresinde görünür: none, ok, key, profile, code, empty, error.
  */
 export async function collect({ env, old, ask = realAsk, now = Date.now(), pages }) {
-  const games = { at: 0, steam: [], phone: [], lengths: {}, phoneAt: 0, ...old.games };
+  const { at = 0, steam: rows = [], lengths = {}, lengthsAt = 0 } = old.games ?? {};
+  const games = { at, steam: rows, lengths, lengthsAt };
   let steam = old.steam ?? null;
   const status = { steam: 'none', catalog: 'none' };
   const key = env.STEAM_API_KEY?.trim();
@@ -65,10 +66,9 @@ export async function collect({ env, old, ask = realAsk, now = Date.now(), pages
   if (env.TWITCH_CLIENT_ID?.trim() && env.TWITCH_CLIENT_SECRET?.trim()) {
     try {
       const query = await openIgdb(env.TWITCH_CLIENT_ID.trim(), env.TWITCH_CLIENT_SECRET.trim(), ask);
-      if (!games.phone.length || now - games.phoneAt > DAY * 0.9) {
-        const list = await phoneGames(query, pages);
-        if (list.length) { games.phone = list; games.phoneAt = now; }
+      if (now - games.lengthsAt > DAY * 0.9) {
         games.lengths = { ...games.lengths, ...await lengthsOf(games.steam.map(([id]) => id), query) };
+        games.lengthsAt = now;
       }
       status.catalog = 'ok';
     } catch (e) {
@@ -100,6 +100,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (next.steam) await writeFile(join(out, 'steam.json'), JSON.stringify(next.steam));
   await writeFile(join(out, 'connections.json'), JSON.stringify(next.status));
   await writeFile(join(out, 'game-news.json'), JSON.stringify(news));
-  console.log(`Oyun kataloğu: ${next.games.steam.length} bilgisayar, ${next.games.phone.length} telefon oyunu. Steam: ${next.status.steam}, IGDB: ${next.status.catalog}.`);
+  console.log(`Oyun kataloğu: ${next.games.steam.length} oyun. Steam: ${next.status.steam}, IGDB: ${next.status.catalog}.`);
   console.log(`Haberler: ${news.news.length} haber, ${news.free.length} bedava oyun.`);
 }

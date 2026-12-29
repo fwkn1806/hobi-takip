@@ -4,8 +4,6 @@ import { open } from './lock.js';
 import { steamId } from './games-model.js';
 
 const STEAM_FILES = 'https://shared.steamstatic.com/store_item_assets/steam/apps/';
-const IGDB_FILES = 'https://images.igdb.com/igdb/image/upload/';
-const PLAY = 'hobi-takip:play-store';
 const COVER = 'library_600x900_2x.jpg';
 const HERO = 'library_hero.jpg';
 
@@ -15,9 +13,6 @@ const steamHero = (id, file = 0) => (file === '' ? '' : `${STEAM_FILES}${id}/${f
 /** Toplayıcının kısa satırlarını sitenin oyun kaydına çevirir. */
 const fromSteam = ([id, title, creator, genre, cover, hero, endless]) => ({
   source: `steam:${id}`, title, creator, genre, cover: steamCover(id, cover), hero: steamHero(id, hero), endless: !!endless, platform: 'steam',
-});
-const fromPhone = ([id, title, creator, genre, cover, art, , names]) => ({
-  source: `igdb:${id}`, title, creator, genre, names, cover: `${IGDB_FILES}t_cover_big_2x/${cover}.jpg`, hero: art ? `${IGDB_FILES}t_720p/${art}.jpg` : '', endless: true, platform: 'telefon',
 });
 
 /** Hesabın kodu: GitHub'a HOBI_KODU olarak yazılır, kitaplığın kilidini açar. */
@@ -62,13 +57,12 @@ export async function loadNews() {
 }
 
 let catalog;
-/** Arama kataloğu: { steam, phone, lengthOf(steam no) }. Büyük olduğu için yalnızca oyun eklerken istenir. */
+/** Arama kataloğu: { steam, lengthOf(steam no) }. Büyük olduğu için yalnızca oyun eklerken istenir. */
 export function loadCatalog() {
   catalog ??= read('games.json').then((data) => {
     if (!data) catalog = undefined;
     return {
       steam: (data?.steam ?? []).map(fromSteam),
-      phone: (data?.phone ?? []).map(fromPhone),
       lengthOf: (source) => data?.lengths?.[source.replace('steam:', '')] ?? null,
     };
   });
@@ -82,14 +76,4 @@ export function heroOf(item) {
   if (heroes.has(item.source)) return heroes.get(item.source);
   const id = steamId(item);
   return id ? steamHero(id) : '';
-}
-
-/** Play Store'dan gelen uygulamalar bu tarayıcıda durur: kart olmayanı buluta yazmaya gerek yok. */
-export function playList(next) {
-  try {
-    if (next) localStorage.setItem(PLAY, JSON.stringify(next));
-    return JSON.parse(localStorage.getItem(PLAY)) ?? [];
-  } catch {
-    return next ?? [];
-  }
 }

@@ -16,6 +16,7 @@ export function openGameForm(item, actions, start = {}) {
   const field = (label, input, hint) => h('label', { class: 'g-field' }, h('span', {}, label), input, hint && h('small', {}, hint));
   const choice = (name, options, checked) => h('div', { class: 'g-choice', role: 'radiogroup' }, Object.entries(options).map(([v, label]) => h('label', {},
     h('input', { type: 'radio', name, value: v, checked: v === checked }), h('span', {}, label))));
+  const platforms = Object.fromEntries(Object.entries(PLATFORMS).filter(([p]) => p !== 'telefon' || platformOf(from) === p));
   const number = (name, value, max, attrs) => h('input', { name, type: 'number', min: 0, max, step: 'any', inputmode: 'decimal', value: value ?? '', ...attrs });
 
   const title = h('input', { name: 'title', required: true, maxlength: 200, autocomplete: 'off', value: item?.title ?? start.title ?? '' });
@@ -33,7 +34,7 @@ export function openGameForm(item, actions, start = {}) {
   const form = h('form', { method: 'dialog', class: 'g-form' },
     field('Oyunun adı', title),
     h('fieldset', {}, h('legend', {}, 'Kart nerede dursun?'), choice('status', PLACES, from.status)),
-    h('fieldset', {}, h('legend', {}, 'Nerede oynuyorsun?'), choice('platform', PLATFORMS, platformOf(from) || (item ? '' : 'steam'))),
+    h('fieldset', {}, h('legend', {}, 'Nerede oynuyorsun?'), choice('platform', platforms, platformOf(from) || (item ? '' : 'steam'))),
     h('fieldset', {}, h('legend', {}, 'Oyunun sonu var mı?'), choice('end', { var: 'Sonu var', yok: 'Sonu yok' }, isEndless(from) ? 'yok' : 'var')),
     h('div', { class: 'g-pair' }, field('Oynadığım saat', hours), totalField, dateField),
     h('fieldset', {}, h('legend', {}, 'Puanım'), h('div', { class: 'g-stars' }, choice('rating', Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, String(n)])), String(from.rating)), word)),
