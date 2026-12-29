@@ -21,7 +21,8 @@ export async function accountCode(userId) {
   return [...hash.slice(0, 20)].map((b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('').replace(/(.{5})(?=.)/g, '$1-');
 }
 
-async function read(name) {
+/** Toplayıcıların yazdığı dosya; yoksa ya da okunamazsa null. */
+export async function readData(name) {
   try {
     const res = await fetch(`./data/${name}`, { cache: 'no-cache' });
     return res.ok && !res.headers.get('content-type')?.includes('html') ? await res.json() : null;
@@ -32,7 +33,7 @@ async function read(name) {
 
 /** Steam: { status, checkedAt, games: [{…, hours, playedAt, recent}] | null, news }. news oyunlarının duyurularıdır. status 'lock' kodun uymadığını söyler. */
 export async function loadLibrary(code) {
-  const [links, box] = await Promise.all([read('connections.json'), read('steam.json')]);
+  const [links, box] = await Promise.all([readData('connections.json'), readData('steam.json')]);
   const library = { status: links?.steam ?? 'none', catalog: links?.catalog ?? 'none', checkedAt: box?.at ?? 0, games: null };
   if (!box) return library;
   const mine = await open(box, code);
@@ -49,7 +50,7 @@ export const hoursById = (library) => new Map((library.games ?? []).map((g) => [
 
 /** Haberler: { at, news: [{title, link, site, at, summary, image}], free: [{title, image, link, worth, end, store}] } */
 export async function loadNews() {
-  const data = await read('game-news.json');
+  const data = await readData('game-news.json');
   return {
     at: data?.at ?? 0,
     news: (data?.news ?? []).map(([title, link, site, at, summary, image]) => ({ title, link, site, at, summary, image })),
@@ -60,7 +61,7 @@ export async function loadNews() {
 let catalog;
 /** Arama kataloğu: { steam, lengthOf(steam no) }. Büyük olduğu için yalnızca oyun eklerken istenir. */
 export function loadCatalog() {
-  catalog ??= read('games.json').then((data) => {
+  catalog ??= readData('games.json').then((data) => {
     if (!data) catalog = undefined;
     return {
       steam: (data?.steam ?? []).map(fromSteam),

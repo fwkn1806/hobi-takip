@@ -1,15 +1,15 @@
 import { h, showDialog } from './dom.js';
 
 const REPO = 'https://github.com/fwkn1806/hobi-takip';
-const SECRETS = `${REPO}/settings/secrets/actions/new`;
-const RUN = `${REPO}/actions/workflows/deploy.yml`;
+export const SECRETS = `${REPO}/settings/secrets/actions/new`;
+export const RUN = `${REPO}/actions/workflows/deploy.yml`;
 const day = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
-const time = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+export const time = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
-const out = (href, label) => h('a', { href, target: '_blank', rel: 'noopener' }, label);
+export const out = (href, label) => h('a', { href, target: '_blank', rel: 'noopener' }, label);
 
 /** Kopyalanacak kısa metin; basınca panoya gider. */
-function copy(text) {
+export function copy(text) {
   const label = h('span', {}, 'Kopyala');
   return h('button', {
     type: 'button', class: 'g-copy', 'aria-label': `${text} metnini kopyala`,

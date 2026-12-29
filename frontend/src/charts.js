@@ -2,7 +2,6 @@ import { h } from './dom.js';
 import { TYPES } from './model.js';
 import { ticks } from './stats.js';
 
-const TYPE_KEYS = Object.keys(TYPES);
 const fmt = new Intl.NumberFormat('tr-TR');
 
 const tip = h('div', { class: 'tip', role: 'status', hidden: true });
@@ -27,8 +26,8 @@ const table = (head, rows) => h('details', { class: 'table-view' },
     h('thead', {}, h('tr', {}, head.map((c) => h('th', { scope: 'col' }, c)))),
     h('tbody', {}, rows.map((r) => h('tr', {}, r.map((c, i) => (i ? h('td', {}, c) : h('th', { scope: 'row' }, c)))))))));
 
-/** Zamana göre biten kayıtlar: yığılmış sütunlar. */
-export function timelineChart(timeline, width) {
+/** Zamana göre yığılmış sütunlar. types: sütunu oluşturan hobiler; name: grafiğin adı. */
+export function timelineChart(timeline, width, types, name) {
   const H = 240, L = 32, T = 22, B = 26;
   const t = ticks(Math.max(...timeline.map((b) => b.sum)));
   const top = t.at(-1);
@@ -37,7 +36,7 @@ export function timelineChart(timeline, width) {
   const bar = Math.min(24, band * 0.62);
   const every = Math.ceil(34 / band);
 
-  const svg = h('svg', { viewBox: `0 0 ${width} ${H}`, width, height: H, role: 'group', 'aria-label': 'Zamana göre biten kayıtlar' },
+  const svg = h('svg', { viewBox: `0 0 ${width} ${H}`, width, height: H, role: 'group', 'aria-label': name },
     t.map((v) => [
       h('line', { x1: L, x2: width, y1: y(v), y2: y(v), class: v ? 'grid' : 'base' }),
       h('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, fmt.format(v)),
@@ -46,7 +45,7 @@ export function timelineChart(timeline, width) {
   timeline.forEach((b, i) => {
     const cx = L + band * (i + 0.5);
     const x = cx - bar / 2;
-    const present = TYPE_KEYS.filter((k) => b.counts[k]);
+    const present = types.filter((k) => b.counts[k]);
     const show = () => showTip(hit, b.label, present.length
       ? present.map((k) => [k, fmt.format(b.counts[k]), TYPES[k].label.toLocaleLowerCase('tr')])
       : [[null, '0', 'kayıt']]);
@@ -63,7 +62,7 @@ export function timelineChart(timeline, width) {
     });
     const hit = h('rect', {
       x: L + band * i, y: T, width: band, height: H - B - T, class: 'hit', tabindex: 0, role: 'img',
-      'aria-label': `${b.label}: ${TYPE_KEYS.map((k) => `${b.counts[k]} ${TYPES[k].label.toLocaleLowerCase('tr')}`).join(', ')}`,
+      'aria-label': `${b.label}: ${types.map((k) => `${b.counts[k]} ${TYPES[k].label.toLocaleLowerCase('tr')}`).join(', ')}`,
       onpointerenter: show, onfocus: show, onpointerleave: hideTip, onblur: hideTip,
     });
     svg.append(h('g', { class: 'col' }, marks, hit,
@@ -72,10 +71,10 @@ export function timelineChart(timeline, width) {
   });
 
   return h('div', {},
-    h('div', { class: 'legend' }, TYPE_KEYS.map((k) => h('span', {}, h('i', { class: `swatch t-${k}` }), TYPES[k].label))),
+    types.length > 1 && h('div', { class: 'legend' }, types.map((k) => h('span', {}, h('i', { class: `swatch t-${k}` }), TYPES[k].label))),
     svg,
-    table(['Dönem', ...TYPE_KEYS.map((k) => TYPES[k].label), 'Toplam'],
-      timeline.map((b) => [b.label, ...TYPE_KEYS.map((k) => fmt.format(b.counts[k])), fmt.format(b.sum)])));
+    table(['Dönem', ...types.map((k) => TYPES[k].label), ...(types.length > 1 ? ['Toplam'] : [])],
+      timeline.map((b) => [b.label, ...types.map((k) => fmt.format(b.counts[k])), ...(types.length > 1 ? [fmt.format(b.sum)] : [])])));
 }
 
 /** Türlere göre yatay çubuklar; değerler çubuğun ucunda yazdığı için ayrı tablo gerekmez. */

@@ -40,6 +40,8 @@ jobs:
         working-directory: backend
       - run: npm run test:games
         working-directory: backend
+      - run: npm run test:music
+        working-directory: backend
       - name: Yeni bölümleri topla
         run: node ../backend/new-chapters/collect.js public/data
       # Günlük yeniden üretilemez: canlı siteden alınamazsa yayın burada durur, eski site yerinde kalır.
@@ -55,6 +57,13 @@ jobs:
           HOBI_KODU: ${{ secrets.HOBI_KODU }}
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+      - name: Müziği topla
+        continue-on-error: true
+        run: node ../backend/music/collect.js public/data
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          YOUTUBE_LISTE: ${{ secrets.YOUTUBE_LISTE }}
+          HOBI_KODU: ${{ secrets.HOBI_KODU }}
       # Günlüğün (şifreli) yedeği; canlıdaki bozulursa buradan geri konur.
       - uses: actions/upload-artifact@v7
         continue-on-error: true

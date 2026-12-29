@@ -12,6 +12,7 @@ Site: https://fwkn1806.github.io/hobi-takip/
 | `backend/` | Firestore güvenlik kuralları, Firebase ayarları ve testleri | Firebase (giriş ve veritabanı) |
 | `backend/new-chapters/` | Yeni bölümleri bulan toplayıcı | GitHub Actions (üç saatte bir) |
 | `backend/games/` | Steam kitaplığını ve oyun kataloğunu alan toplayıcı | GitHub Actions (üç saatte bir) |
+| `backend/music/` | YouTube Music çalma listeni alan toplayıcı | GitHub Actions (üç saatte bir) |
 
 Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Kayıt alanları iki yerde tanımlıdır: `frontend/src/model.js` ve `backend/firestore.rules`. Yeni bir alan eklerken ikisini birlikte değiştir; backend testleri uyumlarını denetler. Veritabanındaki iç adlar `kitap` (manga), `oyun` (video oyunu) ve `muzik`; ekranda görünen adlar `model.js` içindeki `label` alanındadır.
 
@@ -58,6 +59,22 @@ Bağlantıların adımları sitede **Bağlantılar** penceresinde yazar (`games-
 
 Oyun adları, kapakları ve etiketleri Steam'den, oyun süreleri [IGDB](https://www.igdb.com)'den gelir. Steam verisi [Steam Web API koşullarına](https://steamcommunity.com/dev/apiterms) bağlıdır: anahtar gizli kalır, kimseyle paylaşılmaz. Bu site Valve ile bağlantılı değildir.
 
+## Müzik sayfası
+
+Üç boyutlu bir galaksi: her şarkı bir gezegen, her ay bir yörünge, en içteki son ay (`music.js`). Sahne `galaxy.js`, yüzeyleri `galaxy-shaders.js`, gezegenlerin yüzü `galaxy-cover.js` içindedir; three.js yalnızca bu sayfa açılınca iner. Üç boyutlu çizim yoksa şarkılar liste olarak görünür.
+
+- **Şarkı ekleme** (`music-form.js`): yapıştırılan YouTube ya da YouTube Music bağlantısının adı YouTube'un oEmbed adresinden gelir, anahtar istemez.
+- **Çalma listesi** (`backend/music/youtube.js`): "Liste dışı" bir listenin şarkıları ve eklendikleri gün her yayında yenilenir. Bu şarkılar veritabanına yazılmaz; `data/music.json` içinde Steam kitaplığı gibi şifreli durur, kilidini `HOBI_KODU` açar. Puan ya da not verilen şarkı kendi kaydını alır ve listeden çıkarılsa da kalır (`withPlaylist`, `music-model.js`).
+- Şarkının YouTube numarası kaydın kapak adresinde durur, kayıt numarası da ondan üretilir. Aynı şarkı bu yüzden iki kez eklenemez.
+- Bir dönemde en çok 300 (telefonda 160) gezegen çizilir; kalabalık aylar en yenilerle kırpılır, hepsi **Ara** listesindedir. Halkalı gezegenler, en çok eklediğin beş sanatçıdan en az üç şarkısı olanlarındır.
+
+| Ad | Ne işe yarar |
+|---|---|
+| `YOUTUBE_API_KEY` | Yalnızca YouTube Data API v3'e izinli Google anahtarı |
+| `YOUTUBE_LISTE` | Çalma listesinin bağlantısı |
+
+Adımları sitede **Çalma listemi bağla** penceresinde yazar (`music-links.js`). YouTube, API'den alınan bilginin yenilenmeden 30 günden uzun saklanmasına izin vermez; toplayıcı o yüzden 29 günü geçen dosyayı atar. Anahtar açık kaynak kodun içine konmaz.
+
 ## Frontend
 
 [Node.js](https://nodejs.org) 22.12 veya üstü gerekir.
@@ -69,7 +86,7 @@ npm run dev     # bilgisayarında çalıştırır
 npm test        # kayıt ve istatistik hesapları
 ```
 
-Her push'tan sonra ve üç saatte bir GitHub Actions testleri çalıştırır, yeni bölümleri ve oyunları toplar, siteyi yayınlar.
+Her push'tan sonra ve üç saatte bir GitHub Actions testleri çalıştırır, yeni bölümleri, oyunları ve müziği toplar, siteyi yayınlar.
 
 ## Backend
 
@@ -78,6 +95,7 @@ cd backend
 npm install
 npm run test:chapters   # yeni bölüm hesapları
 npm run test:games      # Steam ve IGDB toplayıcısı
+npm run test:music      # çalma listesi toplayıcısı
 npm run test:rules      # güvenlik kuralları (Java 25 gerekir)
 ```
 

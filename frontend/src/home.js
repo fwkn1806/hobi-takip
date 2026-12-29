@@ -1,12 +1,13 @@
 import '@fontsource/protest-revolution/latin-400.css';
 import '@fontsource/protest-revolution/latin-ext-400.css';
 import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource/shrikhand/400.css';
+import '@fontsource-variable/sofia-sans-extra-condensed';
 import './home.css';
 import { h } from './dom.js';
 import { TYPES } from './model.js';
 import { doorScene, master } from './ink.js';
 import { BACK, picture } from './games-card.js';
+import { coverUrl, videoOf } from './music-model.js';
 
 const fmt = new Intl.NumberFormat('tr-TR');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,9 +18,11 @@ const TAGLINE = {
   muzik: 'Dinlediklerim ve keşiflerim',
 };
 
-/** Hobinin öne çıkacak kayıtları: önce devam edenler, sonra en yeniler. */
+/** Hobinin öne çıkacak kayıtları: önce devam edenler, sonra en yeniler. Müzikte son eklenenler. */
 function featured(items, type) {
-  return items.filter((i) => i.type === type && i.status !== 'dropped').sort((a, b) =>
+  const list = items.filter((i) => i.type === type && i.status !== 'dropped');
+  if (type === 'muzik') return list.sort((a, b) => b.createdAt - a.createdAt);
+  return list.sort((a, b) =>
     (b.status === 'active') - (a.status === 'active') || b.updatedAt - a.updatedAt || b.createdAt - a.createdAt);
 }
 
@@ -67,17 +70,32 @@ function hand() {
   };
 }
 
-/* ---------- Plak ---------- */
-function record() {
-  const title = h('span', { class: 'sleeve-title' });
-  const by = h('span', { class: 'sleeve-by' });
+/* ---------- Galaksi ---------- */
+// Yıldızın çevresinde dönen altı gezegen: yörünge yarıçapı ve boy (nesne genişliğinin yüzdesi), başlangıç açısı, tur süresi (saniye).
+const PLANETS = [[31, 14, 200, 52], [42, 20, 62, 84], [42, 16, 262, 84], [54, 26, 128, 130], [54, 18, 226, 130], [54, 21, 338, 130]];
+const RAYS = Array.from({ length: 84 }, (_, i) => {
+  const a = (i / 84) * Math.PI * 2;
+  const wave = Math.abs(Math.sin(a * 3 + 0.6)) * 0.55 + Math.abs(Math.sin(i * 1.93)) * 0.45;
+  const at = (r) => `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
+  return `M${at(23)}L${at(25.5 + 14 * wave ** 1.6)}`;
+}).join('');
+
+/** Müzik sayfasının küçüğü: gezegenlerin yüzü son eklenen şarkıların kapaklarıdır. */
+function cosmos() {
+  const planets = PLANETS.map(([radius, size, angle, turn], n) => {
+    const face = h('span', { class: `world world-${n}` });
+    return { face, el: h('span', { class: 'orbit', style: `--r:${radius}cqw;--s:${size}cqw;--at:${angle}deg;--turn:${turn}s` }, h('span', { class: 'upright' }, face)) };
+  });
+  const sun = h('span', { class: 'sun' });
+  sun.innerHTML = `<svg viewBox="-45 -45 90 90"><defs><radialGradient id="sun-core" cx=".42" cy=".4" r=".62"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#ffdca6"/><stop offset="1" stop-color="#ff9150"/></radialGradient></defs><path d="${RAYS}"/><circle r="20"/></svg>`;
   return {
-    el: h('span', { class: 'obj record', 'aria-hidden': 'true' },
-      h('span', { class: 'vinyl' }, h('span', { class: 'vinyl-label' })),
-      h('span', { class: 'sleeve' }, title, by)),
-    update([album]) {
-      title.textContent = album?.title ?? '';
-      by.textContent = album?.creator ?? '';
+    el: h('span', { class: 'obj cosmos', 'aria-hidden': 'true' }, h('span', { class: 'plane' },
+      [31, 42, 54].map((r) => h('span', { class: 'path', style: `--r:${r}cqw` })), sun, planets.map((p) => p.el))),
+    update(list) {
+      planets.forEach(({ face }, n) => {
+        const video = list[n] && videoOf(list[n]);
+        face.style.backgroundImage = video ? `url("${coverUrl(video)}")` : '';
+      });
     },
   };
 }
@@ -114,7 +132,7 @@ export function createHome({ signIn, go }) {
     return el;
   };
   let current = { user: undefined, items: null };
-  const objects = { kitap: manga(), oyun: hand(), muzik: record() };
+  const objects = { kitap: manga(), oyun: hand(), muzik: cosmos() };
   const lines = {};
 
   const doors = Object.keys(TYPES).map((type) => {
@@ -154,6 +172,7 @@ export function createHome({ signIn, go }) {
         objects[type].update(list);
         lines[type].textContent = !known ? '\u00a0'
           : !items ? TAGLINE[type]
+          : type === 'muzik' && list.length ? `Son eklediğin: ${list[0].title}`
           : list[0]?.status === 'active' ? `${TYPES[type].status.active}: ${list[0].title}`
           : list.length ? `Rafta ${fmt.format(list.length)} kayıt`
           : 'Henüz kayıt yok, ilkini ekle';

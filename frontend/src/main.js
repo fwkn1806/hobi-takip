@@ -1,9 +1,15 @@
 import './style.css';
 import { h, showDialog } from './dom.js';
 import { TYPES, STATUSES, normalizeItem, filterItems, today } from './model.js';
-import { computeStats, finishedYears } from './stats.js';
+import { computeStats, FINISHED, finishedYears } from './stats.js';
 import { timelineChart, genreChart, hideTip } from './charts.js';
 import { createStore } from './store.js';
+import { createMusic } from './music.js';
+import { openSongForm } from './music-form.js';
+import { openMusicLinks } from './music-links.js';
+import { loadMusic } from './music-data.js';
+import { withPlaylist } from './music-model.js';
+import { accountCode } from './games-data.js';
 import { createHome } from './home.js';
 import { createManga, TABS } from './manga.js';
 import { openMangaForm } from './manga-form.js';
@@ -20,9 +26,18 @@ const fmt = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
 const state = {
   user: undefined, // undefined: bekleniyor, null: giriş yapılmamış
   items: null,
+  music: null, // Çalma listesinden gelen şarkılar ve bağlantının durumu; yüklenene kadar null
   type: 'all', status: 'all', query: '', sort: 'new', period: 'all',
 };
 let store;
+let code = ''; // Şifreli dosyaları açan hesap kodu
+
+/** Kendi kayıtların ve çalma listendeki şarkılar. Aynı veri için hep aynı dizi döner. */
+function everything() {
+  const { items, music } = state;
+  if (everything.items !== items || everything.music !== music) Object.assign(everything, { items, music, all: withPlaylist(items, music?.songs) });
+  return everything.all;
+}
 
 /* ---------- Bildirim ---------- */
 let toastTimer;
@@ -56,98 +71,11 @@ const ownForm = {
   },
   remove: (item) => removeItem(item),
 };
-/** Kaydı açar. Mangaların ve oyunların kendi penceresi vardır, müzik ortak formu kullanır. */
+/** Kaydı açar. Her hobinin kendi penceresi vardır. */
 function openForm(item, type = item?.type ?? (state.type === 'all' ? 'kitap' : state.type), title = '') {
   if (type === 'kitap') openMangaForm(item, item ? ownForm : { ...ownForm, swap: (next, name) => openForm(undefined, next, name) }, title);
   else if (type === 'oyun') openGameForm(item, ownForm, { title });
-  else openPlainForm(item, type, title);
-}
-
-function openPlainForm(item, typeKey, title) {
-  const field = (label, input, cls) => h('label', { class: `field ${cls ?? ''}` }, h('span', {}, label), input);
-  const radios = (name, options, checked, cls) => h('div', { class: cls, role: 'radiogroup' },
-    options.map(([v, label]) => h('label', {},
-      h('input', { type: 'radio', name, value: v, checked: v === checked }), h('span', {}, label))));
-
-  const dynamic = h('div', { class: 'row' });
-  const statusBox = h('div', {});
-  const dateBox = h('div', {});
-  const creatorLabel = h('span', {});
-  const values = { progress: item?.progress ?? '', total: item?.total ?? '', finishedAt: item?.finishedAt ?? '' };
-
-  const form = h('form', { method: 'dialog' },
-    h('h2', { id: 'form-title' }, item ? 'Kaydı düzenle' : 'Yeni kayıt'),
-    h('fieldset', {}, h('legend', {}, 'Hobi'),
-      radios('type', Object.entries(TYPES).map(([k, t]) => [k, t.label]), typeKey, 'segmented')),
-    field('Ad', h('input', { name: 'title', required: true, maxlength: 200, autocomplete: 'off', value: item?.title ?? title })),
-    h('div', { class: 'row' },
-      h('label', { class: 'field' }, creatorLabel, h('input', { name: 'creator', maxlength: 200, autocomplete: 'off', value: item?.creator })),
-      field('Tür', h('input', { name: 'genre', maxlength: 60, list: 'genres', autocomplete: 'off', value: item?.genre }))),
-    h('datalist', { id: 'genres' }, [...new Set(state.items.map((i) => i.genre).filter(Boolean))].map((g) => h('option', { value: g }))),
-    h('fieldset', {}, h('legend', {}, 'Durum'), statusBox),
-    dynamic, dateBox,
-    h('fieldset', {}, h('legend', {}, 'Puan'),
-      radios('rating', [['0', 'Yok'], ...[1, 2, 3, 4, 5].map((n) => [String(n), `${n}`])], String(item?.rating ?? 0), 'segmented')),
-    h('label', { class: 'field' }, h('span', {}, 'Not'), (() => {
-      const t = h('textarea', { name: 'note', rows: 3, maxlength: 2000 });
-      t.value = item?.note ?? '';
-      return t;
-    })()),
-    h('div', { class: 'actions' },
-      item && h('button', { type: 'button', class: 'danger', onclick: () => { dialog.close(); removeItem(item); } }, 'Sil'),
-      h('button', { type: 'button', class: 'ghost', onclick: () => dialog.close() }, 'Vazgeç'),
-      h('button', { type: 'submit', class: 'primary' }, item ? 'Kaydet' : 'Ekle')));
-
-  const picked = (name) => form.querySelector(`input[name="${name}"]:checked`)?.value;
-  const remember = (name) => (e) => { values[name] = e.target.value; };
-
-  function drawAmounts() {
-    const t = TYPES[picked('type')];
-    creatorLabel.textContent = t.creator;
-    const num = (name, step) => h('input', {
-      name, type: 'number', min: 0, max: 100000, step, inputmode: 'decimal', value: values[name], oninput: remember(name),
-    });
-    dynamic.replaceChildren(...[
-      t.progress && field(t.progress, num('progress', t.total ? 1 : 0.5)),
-      t.total && field(t.total, num('total', 1)),
-    ].filter(Boolean));
-  }
-  function drawStatus(current) {
-    const options = TYPES[picked('type')].status;
-    statusBox.replaceChildren(radios('status', Object.entries(options), Object.hasOwn(options, current) ? current : 'active', 'segmented'));
-  }
-  function drawDate() {
-    dateBox.replaceChildren(picked('status') === 'done'
-      ? field('Bitiş tarihi (bilmiyorsan boş bırak)', h('input', { name: 'finishedAt', type: 'date', value: values.finishedAt, oninput: remember('finishedAt') }))
-      : '');
-  }
-  form.addEventListener('change', (e) => {
-    if (e.target.name === 'type' && e.target.value !== 'muzik' && !item) { dialog.close(); openForm(undefined, e.target.value, form.elements.title.value); return; }
-    if (e.target.name === 'type') { const s = picked('status'); drawStatus(s); drawAmounts(); }
-    if (e.target.name === 'status') {
-      if (e.target.value === 'done' && !values.finishedAt) values.finishedAt = today();
-      drawDate();
-    }
-  });
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(form));
-    // Hobi değişmediyse kapak gibi formda görünmeyen bilgiler korunur.
-    const base = item?.type === data.type ? item : { id: item?.id, createdAt: item?.createdAt };
-    const next = normalizeItem({ ...base, ...data, updatedAt: Date.now() });
-    if (!next) { form.elements.title.focus(); return; }
-    save([next]);
-    dialog.close();
-    toast(item ? 'Kaydedildi.' : `“${next.title}” eklendi.`);
-  });
-
-  const dialog = h('dialog', { 'aria-labelledby': 'form-title', onclose: () => dialog.remove() }, form);
-  drawStatus(item?.status ?? 'planned');
-  drawAmounts();
-  drawDate();
-  document.body.append(dialog);
-  showDialog(dialog);
-  if (!item) form.elements.title.focus();
+  else openSongForm(item, songActions, { title });
 }
 
 function removeItem(item) {
@@ -210,21 +138,22 @@ function shelfView() {
       onclick: (e) => {
         state[name] = v;
         // Kendi sayfası olan hobi rafta yalnızca süzülür, adres rafta kalır.
-        if (name === 'type') history.replaceState(null, '', v === 'muzik' ? '#muzik' : '#raf');
+        if (name === 'type') history.replaceState(null, '', '#raf');
         for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
         draw();
       },
     }, label)));
 
   function draw() {
-    const list = filterItems(state.items, state);
-    if (!state.items.length) {
+    const all = everything();
+    const list = filterItems(all, state);
+    if (!all.length) {
       results.replaceChildren(h('div', { class: 'empty' },
         h('h2', {}, 'Rafın boş'),
-        h('p', {}, 'Okuduğun bir mangayı, oynadığın bir video oyununu veya dinlediğin bir albümü ekleyerek başla.'),
+        h('p', {}, 'Okuduğun bir mangayı, oynadığın bir video oyununu veya sevdiğin bir şarkıyı ekleyerek başla.'),
         h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'İlk kaydı ekle')));
     } else if (!list.length) {
-      const untouched = state.type !== 'all' && !state.items.some((i) => i.type === state.type);
+      const untouched = state.type !== 'all' && !all.some((i) => i.type === state.type);
       results.replaceChildren(h('div', { class: 'empty' },
         h('p', {}, untouched ? 'Bu hobide henüz kayıt yok.' : 'Bu filtrelere uyan kayıt yok.'),
         untouched && h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'İlk kaydı ekle')));
@@ -244,7 +173,7 @@ function shelfView() {
       .map(([v, l]) => h('option', { value: v, selected: state.sort === v }, l)));
 
   return h('main', {},
-    state.items.length > 0 && h('div', { class: 'filters' },
+    everything().length > 0 && h('div', { class: 'filters' },
       pills('type', [['all', 'Hepsi'], ...Object.entries(TYPES).map(([k, t]) => [k, t.plural])]),
       pills('status', [['all', 'Tüm durumlar'], ...Object.entries(STATUSES)]),
       h('div', { class: 'find' },
@@ -255,18 +184,18 @@ function shelfView() {
 
 /* ---------- İstatistik ---------- */
 function statsView() {
-  const years = finishedYears(state.items);
+  const years = finishedYears(everything());
   if (state.period !== 'all' && !years.includes(state.period)) state.period = 'all';
-  const s = computeStats(state.items, state.period);
+  const s = computeStats(everything(), state.period);
   const tile = (value, label) => h('div', { class: 'tile' }, h('dt', {}, label), h('dd', {}, value));
 
   const select = h('select', { id: 'period', onchange: (e) => { state.period = e.target.value; render(); document.getElementById('period')?.focus(); } },
     [['all', 'Tüm zamanlar'], ...years.map((y) => [y, y])].map(([v, l]) => h('option', { value: v, selected: v === state.period }, l)));
 
-  if (!s.total) {
+  if (!s.total && !s.counts.muzik) {
     return h('main', {}, h('div', { class: 'empty' },
-      h('h2', {}, 'Henüz biten kayıt yok'),
-      h('p', {}, 'Bir kaydın durumunu bitti olarak işaretlediğinde istatistikler burada görünür.')));
+      h('h2', {}, 'Henüz istatistik yok'),
+      h('p', {}, 'Bir manga ya da oyun bitirdiğinde, galaksine şarkı eklediğinde istatistikler burada görünür.')));
   }
 
   const width = Math.max(280, Math.min(app.clientWidth, 1080) - (innerWidth < 640 ? 64 : 96));
@@ -275,14 +204,17 @@ function statsView() {
     h('dl', { class: 'tiles' },
       tile(fmt.format(s.counts.kitap), 'Okunan manga'),
       tile(fmt.format(s.counts.oyun), 'Bitirilen video oyunu'),
-      tile(fmt.format(s.counts.muzik), 'Dinlenen müzik'),
+      tile(fmt.format(s.counts.muzik), 'Eklenen şarkı'),
       tile(fmt.format(s.chapters), 'Okunan bölüm'),
       tile(fmt.format(s.hours), 'Biten oyunlarda saat'),
       tile(s.avgRating === null ? '–' : fmt.format(s.avgRating), 'Ortalama puan (5 üzerinden)')),
-    s.timeline.length > 0 && h('section', { class: 'panel' },
+    s.total > 0 && s.timeline.length > 0 && h('section', { class: 'panel' },
       h('h2', {}, state.period === 'all' ? 'Yıllara göre bitenler' : `${state.period} yılında aylara göre bitenler`),
-      timelineChart(s.timeline, width),
+      timelineChart(s.timeline, width, FINISHED, 'Zamana göre biten kayıtlar'),
       s.undated > 0 && h('p', { class: 'hint' }, `Bitiş tarihi olmayan ${s.undated} kayıt bu grafikte yer almıyor.`)),
+    s.counts.muzik > 0 && h('section', { class: 'panel' },
+      h('h2', {}, state.period === 'all' ? 'Yıllara göre eklediğin şarkılar' : `${state.period} yılında aylara göre eklediğin şarkılar`),
+      timelineChart(s.songs, width, ['muzik'], 'Zamana göre eklenen şarkılar')),
     s.genres.length > 0 && h('section', { class: 'panel' }, h('h2', {}, 'En çok bitirdiğin türler'), genreChart(s.genres)));
 }
 
@@ -400,7 +332,31 @@ const gameActions = {
   },
 };
 
-/** Adresteki ad sayfayı seçer: #manga ve #video-oyunu kendi sayfasını, #muzik rafın o bölümünü açar. */
+/* ---------- Müzik sayfası ---------- */
+const songActions = {
+  say: (message) => toast(message),
+  add: () => openForm(undefined, 'muzik'),
+  edit: (item) => openForm(item),
+  connect: () => openMusicLinks({ music: state.music, code }),
+  listed: (id) => !!state.music?.songs?.some((s) => s.id === id),
+  has(id) {
+    const song = everything().find((i) => i.id === id);
+    if (song) toast(`“${song.title}” zaten galaksinde.`);
+    return !!song;
+  },
+  save(item, isNew) {
+    if (isNew) music?.arrive(item);
+    // Çalma listesindeki şarkıya puan ya da not verilince kendi kaydı oluşur.
+    state.items = state.items.some((i) => i.id === item.id) ? state.items.map((i) => (i.id === item.id ? item : i)) : [...state.items, item];
+    render();
+    save([item]);
+    if (!isNew) toast('Kaydedildi.');
+    else if (route !== 'muzik') toast(`“${item.title}” galaksine eklendi.`);
+  },
+  remove: (item) => removeItem(item),
+};
+
+/** Adresteki ad sayfayı seçer; hobilerin her birinin kendi sayfası vardır. */
 function readRoute() {
   const [name, sub] = location.hash.slice(1).split('/');
   const type = Object.keys(TYPES).find((k) => TYPES[k].slug === name);
@@ -411,7 +367,8 @@ function readRoute() {
     return 'manga';
   }
   if (type === 'oyun') { gamesTab = sub === 'haberler' ? sub : ''; return 'oyun'; }
-  return type || name === 'raf' ? 'raf' : name === 'istatistik' ? name : 'home';
+  if (type === 'muzik') return 'muzik';
+  return name === 'raf' ? 'raf' : name === 'istatistik' ? name : 'home';
 }
 
 let mangaTab = 'kesfet';
@@ -420,9 +377,16 @@ let route = readRoute();
 let home;
 let manga;
 let games;
+let music;
 // Sekmedeki simge açık sayfaya göre değişir.
 const tabIcon = document.querySelector('link[rel=icon]');
 const ICONS = { kitap: './icon-manga.svg', oyun: './icon-oyun.svg', muzik: './icon-muzik.svg' };
+/** Yalnızca şarkılar. Kayıtlar değişmediyse hep aynı dizi döner, sahne boşuna yenilenmez. */
+function songsOnly() {
+  const all = everything();
+  if (songsOnly.from !== all) Object.assign(songsOnly, { from: all, list: all.filter((i) => i.type === 'muzik') });
+  return songsOnly.list;
+}
 const themeColors = [...document.querySelectorAll('meta[name=theme-color]')].map((el) => [el, el.content]);
 
 function render() {
@@ -430,20 +394,23 @@ function render() {
   const onHome = route === 'home' || state.user === null;
   const onManga = !onHome && route === 'manga';
   const onGames = !onHome && route === 'oyun';
+  const onMusic = !onHome && route === 'muzik';
   document.body.classList.toggle('is-home', onHome);
   document.body.classList.toggle('is-manga', onManga);
   document.body.classList.toggle('is-oyun', onGames);
-  for (const [el, color] of themeColors) el.content = onGames ? '#f4652f' : onHome || onManga ? '#22355f' : color;
+  document.body.classList.toggle('is-muzik', onMusic);
+  for (const [el, color] of themeColors) el.content = onGames ? '#f4652f' : onMusic ? '#05060a' : onHome || onManga ? '#22355f' : color;
   const icon = (!onHome && route !== 'istatistik' && ICONS[state.type]) || './icon.svg';
   if (tabIcon.getAttribute('href') !== icon) tabIcon.setAttribute('href', icon);
   if (!onManga) manga?.leave();
   if (!onGames) games?.leave();
+  if (!onMusic) music?.leave();
   if (onHome) {
     if (!home) {
       home = createHome({ signIn, go });
       home.el.classList.add('intro');
     }
-    home.update(state);
+    home.update({ user: state.user, items: state.items && everything() });
     if (!home.el.isConnected) app.replaceChildren(home.el);
     return;
   }
@@ -459,6 +426,12 @@ function render() {
     games ??= createGames(gameActions);
     if (!games.el.isConnected) app.replaceChildren(games.el);
     games.update(state.items, state.user.id, gamesTab);
+    return;
+  }
+  if (onMusic) {
+    music ??= createMusic(songActions);
+    if (!music.el.isConnected) app.replaceChildren(music.el);
+    music.update(songsOnly(), state.music);
     return;
   }
   const onStats = route === 'istatistik';
@@ -496,16 +469,30 @@ addEventListener('resize', () => {
 });
 addEventListener('scroll', hideTip, { passive: true });
 
+async function loadSongs(userId) {
+  const mine = await accountCode(userId);
+  const loaded = await loadMusic(mine);
+  // Bu arada hesap değiştiyse eskisinin şarkıları gösterilmez.
+  if (state.user?.id !== userId) return;
+  code = mine;
+  state.music = loaded;
+  if (state.items) render();
+}
+
 render();
 createStore().then((s) => {
   store = s;
   store.start({
-    onUser(user) { state.user = user; state.items = null; render(); },
+    onUser(user) {
+      Object.assign(state, { user, items: null, music: null });
+      render();
+      if (user) loadSongs(user.id);
+    },
     onItems(items) { state.items = items; render(); },
     onError(err) { fail(err); state.items ??= []; render(); },
   });
 }).catch((err) => {
   console.error(err);
-  document.body.classList.remove('is-home', 'is-manga', 'is-oyun');
+  document.body.classList.remove('is-home', 'is-manga', 'is-oyun', 'is-muzik');
   app.replaceChildren(h('p', { class: 'boot' }, 'Site başlatılamadı. Sayfayı yenile; sürerse src/firebase-config.js değerlerini kontrol et.'));
 });
