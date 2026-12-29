@@ -33,27 +33,34 @@ export async function featsOf(appid, steamid, key, ask) {
 }
 
 /**
- * Oynadığın bütün oyunların başarımları: { list: [[no, saat, bakıldığı an, açtığın, toplam, liste], …], state }.
+ * Oynadığın bütün oyunların başarımları: { list: [[no, saat, bakıldığı an, açtığın, toplam, liste], …], state, trouble }.
  * Yalnızca saati ilerleyen ya da bir haftadır bakılmayan oyunlara yeniden bakılır. late() doğru dönünce durulur, yetişmeyenin eskisi kalır.
- * state: 'ok', 'private' (Steam oyun ayrıntıların gizli) ya da 'error'.
+ * Bir oyunun okunamaması ötekileri durdurmaz. state: 'ok', hiçbiri okunamadıysa 'private' (Steam oyun ayrıntıların gizli) ya da 'error'.
+ * trouble okunamayan oyunların hata türleridir (ör. 'HTTP 500'); oyun adı ve sayısı içermez, kayda yazılabilir.
  */
 export async function collectFeats(games, before = [], { steamid, key, ask, now, late = () => false }) {
   const known = new Map(before.map((row) => [row[0], row]));
   const played = games.filter((g) => g[2] > 0).sort((a, b) => b[3] - a[3]);
   const queue = played.filter(([id, , hours]) => { const old = known.get(id); return !old || old[1] !== hours || now - old[2] > WEEK; });
-  let state = 'ok';
+  const trouble = new Set();
+  let read = 0;
+  let refused = 0;
+  const locked = () => !read && refused >= 6; // Hepsi geri çevriliyorsa profil gizlidir, kalanına sorulmaz.
   async function worker() {
-    while (queue.length && state !== 'private' && !late()) {
+    while (queue.length && !locked() && !late()) {
       const [id, , hours] = queue.shift();
       try {
         known.set(id, [id, hours, now, ...await featsOf(id, steamid, key, ask)]);
+        read++;
       } catch (e) {
-        state = e instanceof Refused ? 'private' : 'error';
+        if (e instanceof Refused) refused++;
+        trouble.add(e.message);
       }
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker));
-  return { list: played.map(([id]) => known.get(id)).filter(Boolean), state };
+  const state = read || !trouble.size ? 'ok' : refused ? 'private' : 'error';
+  return { list: played.map(([id]) => known.get(id)).filter(Boolean), state, trouble: [...trouble] };
 }
 
 /** Oyuncu: { name, avatar, since (sn), level }. Bilgi gelmezse alan boş kalır, kitaplık yine yazılır. */
