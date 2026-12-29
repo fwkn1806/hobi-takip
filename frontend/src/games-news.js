@@ -24,7 +24,7 @@ function photo(src, gone) {
 }
 const out = (href, props, ...children) => h('a', { href, target: '_blank', rel: 'noopener noreferrer', ...props }, ...children);
 
-/** Kendi oyunlarından haberler: Steam duyuruları ve adı bir kartta geçen gündem haberleri. Masadaki oyunlar öne geçmez, sıra zamana göredir. */
+/** Kendi oyunlarından haberler: Steam duyuruları ve adı bir kartta geçen gündem haberleri. Sıra zamana göredir. */
 export function ownStories(list, library, news) {
   const cards = list.map((i) => ({ id: steamId(i), title: i.title, cover: i.cover }));
   const games = new Map([...(library?.games ?? []).map((g) => [steamId(g), g]), ...cards.filter((c) => c.id).map((c) => [c.id, c])]);
@@ -51,10 +51,10 @@ export function createNews({ links }) {
 
   const own = h('div', { class: 'n-own' });
   const checked = h('p', {});
-  const free = h('section', { class: 'album n-free' });
+  const free = h('section', { class: 'n-free' });
   const feed = h('section', { class: 'n-feed' });
   const el = h('div', { class: 'g-news' },
-    h('main', { class: 'mat n-top' }, h('div', { class: 'n-title' }, h('h1', {}, 'Oyun ', h('br', {}), 'Haberleri'), checked), own),
+    h('main', { class: 'n-top' }, h('div', { class: 'n-title' }, h('h1', {}, 'Oyun ', h('br', {}), 'Haberleri'), checked), own),
     free, feed);
 
   const meta = (n) => h('span', { class: 'n-meta' }, h('b', {}, n.site), timeAgo(n.at));
@@ -96,7 +96,7 @@ export function createNews({ links }) {
     free.hidden = !games.length;
     if (!games.length) return;
     free.replaceChildren(
-      h('div', { class: 'album-head' }, h('h2', {}, 'Bedava oyunlar'), h('p', {}, 'Süresi dolmadan al, senin olsun. Liste: ', out('https://www.gamerpower.com/', {}, 'GamerPower'))),
+      h('div', { class: 'n-head' }, h('h2', {}, 'Bedava oyunlar'), h('p', {}, 'Süresi dolmadan al, senin olsun. Liste: ', out('https://www.gamerpower.com/', {}, 'GamerPower'))),
       h('ul', {}, games.map((g) => {
         const days = g.end ? Math.round((dayStart(g.end) - dayStart(now)) / DAY) : null;
         const until = days === null ? 'Kodlar bitene kadar' : days === 0 ? 'Bugün bitiyor' : days === 1 ? 'Yarın bitiyor' : untilDay(g.end);

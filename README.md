@@ -39,20 +39,27 @@ GitHub, 60 gün hiç değişiklik yapılmayan açık repolarda zamanlanmış iş
 
 ## Video oyunu sayfası
 
-Her oyun bir koleksiyon kartı (`games-card.js`). Oynananlar masada, sıradakiler destede, bitenler albümde durur (`games.js`); bu, kaydın durumudur. Kurallar `games-model.js` içindedir:
+Her oyun bir koleksiyon kartı (`games-card.js`, görünümü `games-card.css`). Sayfanın iskeleti `games.js`, kurallar `games-model.js` içindedir. Üç sekmesi var:
 
-- **Sonu olan oyun** oynanan saatin oyunun süresine oranı kadar renklenir, bitince altın kenarlı olur. Süresi bilinmiyorsa kart yine renklenir ama yüzde yazmaz.
-- **Sonu olmayan oyun** her 100 saatte bir seviye atlar; 2, 4 ve 7. seviyede kenarı bronz, gümüş ve altın olur.
+- **Albüm** (`#video-oyunu`): üstte vitrin (`games-shelf.js`), altında halkalı albüm (`games-binder.js`). Geniş ekranda iki yaprak, dar ekranda tek yaprak görünür. Kartın numarası albüme girdiği sıradır. Karta basınca eldeki kart açılır (`games-hand.js`), çevrilince arkasında başarımlar, puan, not ve bitirme tarihi durur.
+- **Profil** (`#video-oyunu/profil`, `games-player.js`): Steam bağlıysa bütün kitaplık, değilse yalnızca kartlar sayılır.
+- **Haberler** (`#video-oyunu/haberler`, `games-news.js`).
+
+Kartın seviyesi yalnızca oynama süresine bağlıdır (`TIERS`): Mat, Bronz 5, Gümüş 20, Altın 50, Holografik 100, Prizma 250, Efsane 500 saat.
+
 - Oyunun nerede oynandığı ve sonunun olmadığı kaydın etiketlerinde durur (`steam`, `diger`, `sonsuz`; `telefon` yalnızca eski kartlarda). Saat `progress`, süre `total` alanındadır.
+- Vitrindeki kartların etiketi `vitrin:sıra;ışık;sahne;ad` biçimindedir; ışık, sahne ve ad her kartta aynıdır. Hiç kart seçilmediyse vitrinde en çok oynananlar durur.
+- Puan 10 üzerindendir, bkz. Müzik sayfası altındaki puan notları.
 
 Bağlantıların adımları sitede **Bağlantılar** penceresinde yazar (`games-links.js`). Hiçbiri zorunlu değildir; anahtarlar GitHub'da **Settings > Secrets and variables > Actions** altında durur:
 
 | Ad | Ne işe yarar |
 |---|---|
-| `STEAM_API_KEY`, `STEAM_PROFIL`, `HOBI_KODU` | Steam kitaplığın, saatlerin ve oyun araması |
+| `STEAM_API_KEY`, `STEAM_PROFIL`, `HOBI_KODU` | Steam kitaplığın, saatlerin, başarımların ve oyun araması |
 | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | IGDB: oyunların ortalama kaç saatte bittiği |
 
 - **Steam** (`backend/games/steam.js`): saatler her yayında yenilenir, kartı olan oyunlarda yalnızca ileri gider. Repo ve site herkese açık olduğu için kitaplık `data/steam.json` içinde şifreli durur (`frontend/src/lock.js`). Kilidi `HOBI_KODU` açar; site onu giriş yapan hesabın numarasından üretir ve yalnızca hesabın sahibine gösterir. Toplayıcının kayıtlarına oyun adı ya da sayısı yazma, Actions kayıtları da herkese açıktır.
+- **Başarımlar** (`backend/games/achievements.js`): saati değişen ya da bir haftadır bakılmayan oyunların başarımları ve profilin seviyesi yenilenir, diğerleri önceki yayından alınır. `data/steam.json` içinde kitaplıkla birlikte şifreli durur. Steam'de "Oyun ayrıntıları" gizliyse gelmez, site bunu söyler.
 - **Oyun günlüğü** (`backend/games/play-log.js`): Steam yalnızca toplam saati verir, bu yüzden hangi gün kaç saat oynandığı iki yenileme arasındaki farktan çıkarılıp `data/play-log.json` içinde şifreli biriktirilir. İleride yapılacak "Oyun yılım" sekmesi bunu kullanacak. Günlük yeniden üretilemez: `keep-log.js` onu yayından önce canlı siteden alır, alamazsa yayını durdurur; `HOBI_KODU` uymuyorsa dosyaya dokunulmaz. Her yayının Actions sayfasında 90 gün duran `oyun-gunlugu` adlı bir yedeği vardır.
 - **IGDB** (`backend/games/igdb.js`): süreler günde bir yenilenir.
 - **Haberler** (`backend/games/news.js`, sekme `games-news.js`): Merlin’in Kazanı, Atarita ve Oyun Günlüğü'nün RSS akışından başlık, özet ve görsel alınır, haber kendi sitesinde açılır. Bedava oyunlar GamerPower'dan gelir; sayfada GamerPower bağlantısının durması kullanım şartıdır. Son oynanan 40 oyunun Steam duyuruları kitaplığı ele vereceği için `data/steam.json` içinde şifreli durur. Bunların hiçbiri anahtar istemez.
@@ -66,7 +73,7 @@ Oyun adları, kapakları ve etiketleri Steam'den, oyun süreleri [IGDB](https://
 - **Şarkı ekleme** (`music-form.js`): yapıştırılan YouTube ya da YouTube Music bağlantısının adı YouTube'un oEmbed adresinden gelir, anahtar istemez.
 - **Çalma listesi** (`backend/music/youtube.js`): "Liste dışı" bir listenin şarkıları ve eklendikleri gün her yayında yenilenir. Bu şarkılar veritabanına yazılmaz; `data/music.json` içinde Steam kitaplığı gibi şifreli durur, kilidini `HOBI_KODU` açar. Puan ya da not verilen şarkı kendi kaydını alır ve listeden çıkarılsa da kalır (`withPlaylist`, `music-model.js`).
 - Birden fazla liste bağlıysa hepsi aynı galakside birleşir; iki listede de olan şarkı ilk eklendiği günde durur. Okunamayan liste ötekileri durdurmaz, sırası bağlantı penceresinde yazar.
-- Şarkılar 10 üzerinden küsuratlı puan alır (`score-field.js`), oyunlar 5 üzerinden. Güvenlik kuralları `rating` alanında 0-5 arası tam sayı beklediği için şarkı puanı veritabanında `progress` alanında durur; çevirme `toDoc` ve `fromDoc` içindedir (`model.js`).
+- Bütün puanlar 10 üzerinden küsuratlıdır (`score-field.js`). Güvenlik kuralları `rating` alanında 0-5 arası tam sayı beklediği için şarkı puanı veritabanında `progress` alanında durur; çevirme `toDoc` ve `fromDoc` içindedir (`model.js`).
 - **Manganın puanı** (`manga-score.js`): genel puan ile hikâye, çizim, karakterler, dövüşler ve evren puanları, hepsi 10 üzerinden küsuratlı. Genel puan ayrıntıların ortalamasıdır, elle yazılırsa öyle kalır. Veritabanında `puan:genel;hikâye;çizim;karakterler;dövüşler;evren` biçiminde son etikette durur (`toDoc`, `model.js`); eski 5 üzerinden puanlar okunurken iki katına çevrilir.
 - Bütün sayfaların stilleri aynı anda yüklüdür. Bir sınıf adını iki sayfanın stilinde birden kullanma; `tests/styles.test.js` bunu denetler.
 - **En sevdiklerim**: 7 ve üstü puan alan en yüksek 10 şarkı (`bestSongs`, `music-model.js`) altın renkli bir takımyıldız olur. Dizilişi `galaxy.js` içindeki `crown` yapar: geniş ekranda birinci ortada, dik ekranda en üstte durur.

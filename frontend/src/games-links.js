@@ -48,19 +48,20 @@ export function openGameLinks({ library, code, add, onclose }) {
           field('STEAM_PROFIL', 'Steam profil sayfanın adresi'),
           h('li', {}, copy('HOBI_KODU'), code() ? copy(code()) : h('span', {}, 'Kod hazırlanıyor')))),
       h('li', {}, out(RUN, 'Yenileme sayfasında'), ' “Run workflow” düğmesine bas. Altı yedi dakika sonra bu sayfayı yenile.'));
-    steam.replaceChildren(h('h3', {}, 'Steam'),
+    steam.replaceChildren(...[h('h3', {}, 'Steam'),
       !lib ? status('Bakılıyor…', '') : ok ? status(`Bağlı. Kitaplığında ${lib.games.length} oyun var, son yenileme ${time.format(lib.checkedAt)}.`, 'ok')
         : lib.status === 'none' ? status('Henüz bağlı değil.', '') : status(STEAM_TROUBLE[lib.status] ?? STEAM_TROUBLE.error, 'bad'),
       ok && lib.countedFrom > 0 && h('p', {}, `Hangi gün kaç saat oynadığın ${day.format(lib.countedFrom)} gününden beri sayılıyor. Oyun yılın bu günlükten çıkacak.`),
+      ok && lib.featsState && h('p', {}, lib.featsState === 'private' ? 'Steam başarımlarını göstermedi. Steam gizlilik ayarlarında “Oyun ayrıntıları”nı herkese açık yap.' : lib.featsState === 'ok' ? 'Başarımların kartların arkasında ve profilinde görünür.' : 'Başarımların şu an alınamadı, sonraki yenilemede tekrar denenecek.'),
       ok ? h('p', {}, 'Kartını yaptığın Steam oyunlarının saatleri her yenilemede kendiliğinden ilerler.') : h('p', {}, 'Oyunların, kapakları ve saatleri kendiliğinden gelir. GitHub gizli alanlara yazdıklarını siteyi ziyaret edenlere göstermez. Anahtarını başka hiçbir yere yazma.'),
-      ok ? h('div', { class: 'acts' }, h('button', { type: 'button', class: 'g-btn main', onclick: () => { dialog.close(); add(); } }, 'Oyunlarımı seç'), h('details', {}, h('summary', {}, 'Bağlantı adımları'), steps)) : steps);
+      ok ? h('div', { class: 'acts' }, h('button', { type: 'button', class: 'g-btn main', onclick: () => { dialog.close(); add(); } }, 'Oyunlarımı seç'), h('details', {}, h('summary', {}, 'Bağlantı adımları'), steps)) : steps].filter(Boolean));
   }
 
   function drawIgdb() {
     const state = library()?.catalog;
     igdb.replaceChildren(h('h3', {}, 'Oyun süreleri'),
       state === 'ok' ? status('Bağlı.', 'ok') : state === 'key' ? status('Twitch anahtarını kabul etmedi. İki alanı yeniden yapıştır.', 'bad') : state === 'error' ? status('Oyun veritabanına şu an ulaşılamadı, tekrar denenecek.', 'bad') : status('İsteğe bağlı, henüz bağlı değil.', ''),
-      h('p', {}, 'Ücretsiz oyun veritabanı IGDB, bir oyunun ortalama kaç saatte bittiğini verir. Kart da buna göre renklenir. Bağlamazsan süreyi kartı düzenlerken kendin yazarsın.'),
+      h('p', {}, 'Ücretsiz oyun veritabanı IGDB, bir oyunun ortalama kaç saatte bittiğini verir. Kartta hikâyenin yüzde kaçında olduğun buna göre yazar. Bağlamazsan süreyi kartı düzenlerken kendin yazarsın.'),
       h('details', { open: state === 'key' }, h('summary', {}, 'Bağlantı adımları'), h('ol', {},
         h('li', {}, 'Twitch hesabında ', out('https://www.twitch.tv/settings/security', 'iki adımlı doğrulamayı'), ' aç.'),
         h('li', {}, out('https://dev.twitch.tv/console/apps/create', 'Uygulama kaydı sayfasında'), ' bir ad yaz, yönlendirme adresine ', copy('http://localhost'), ' yaz, istemci türünü “Confidential” seç.'),

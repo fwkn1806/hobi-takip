@@ -2,28 +2,58 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeItem } from '../src/model.js';
 import { ownStories } from '../src/games-news.js';
-import { fillOf, gameTags, isEndless, levelOf, mentions, metalOf, platformOf, searchGames, steamLink, syncHours } from '../src/games-model.js';
+import { gameTags, isEndless, levelOf, mentions, nextTier, platformOf, playerStats, readShelf, searchGames, steamLink, storyOf, syncHours, writeShelf } from '../src/games-model.js';
 import { accountCode, steamCover } from '../src/games-data.js';
 import { open, seal } from '../src/lock.js';
 
-const game = (o) => normalizeItem({ type: 'oyun', title: 'Oyun', status: 'active', ...o });
+const game = (o) => normalizeItem({ type: 'oyun', title: 'Oyun', status: 'active', scores: [], ...o });
 
-test('kart oynadıkça renklenir ama bitmeden dolmaz', () => {
-  assert.deepEqual(fillOf(game({ progress: 38, total: 60 })), { percent: 63, label: '%63' });
-  assert.equal(fillOf(game({ progress: 90, total: 60 })).percent, 99);
-  assert.equal(fillOf(game({ progress: 3, total: 60, status: 'done' })).percent, 100);
-  assert.deepEqual(fillOf(game({})), { percent: 0, label: null });
-  // Süresi bilinmeyen oyunda yüzde uydurulmaz.
-  assert.deepEqual(fillOf(game({ progress: 20 })), { percent: 50, label: null });
+test('kart saatle seviye atlar', () => {
+  assert.deepEqual([0, 4.9, 5, 20, 50, 100, 250, 500, 4000].map(levelOf), [0, 0, 1, 2, 3, 4, 5, 6, 6]);
+  assert.deepEqual(nextTier(35), { name: 'Altın', left: 15, percent: 50 });
+  assert.equal(nextTier(500), null);
 });
 
-test('sonu olmayan oyun 100 saatte bir seviye atlar', () => {
-  const at = (progress) => game({ progress, tags: gameTags({ platform: 'telefon', endless: true }) });
-  assert.ok(isEndless(at(1)));
-  assert.equal(platformOf(at(1)), 'telefon');
-  assert.deepEqual([0, 99.5, 100, 300, 600].map((n) => levelOf(at(n))), [1, 1, 2, 4, 7]);
-  assert.deepEqual([1, 2, 4, 7].map(metalOf), ['', 'bronze', 'silver', 'gold']);
-  assert.equal(fillOf(at(300)).label, 'Seviye 4');
+test('hikâyenin ne kadarı bitti, bilinmiyorsa uydurulmaz', () => {
+  assert.equal(storyOf(game({ progress: 38, total: 60 })), 63);
+  assert.equal(storyOf(game({ progress: 90, total: 60 })), 99);
+  assert.equal(storyOf(game({ progress: 20 })), null);
+  assert.equal(storyOf(game({ progress: 3, total: 60, status: 'done' })), null);
+  const endless = game({ progress: 3, total: 60, tags: gameTags({ platform: 'telefon', endless: true }) });
+  assert.ok(isEndless(endless));
+  assert.equal(platformOf(endless), 'telefon');
+  assert.equal(storyOf(endless), null);
+});
+
+test('vitrin seçilmediyse en çok oynananları gösterir, seçilince kartlarda saklanır', () => {
+  const items = [3, 90, 0, 40, 12, 7, 200].map((progress, i) => game({ id: `k${i}`, title: `Oyun ${i}`, progress, tags: ['steam'] }));
+  const auto = readShelf(items);
+  assert.deepEqual([auto.cards.map((c) => c.id), auto.title, auto.light, auto.scene, auto.chosen], [['k6', 'k1', 'k3', 'k4', 'k5'], 'Vitrinim', 'kor', true, false]);
+
+  const put = (list, next) => { const changed = new Map(writeShelf(list, next).map((i) => [i.id, normalizeItem(i)])); return list.map((i) => changed.get(i.id) ?? i); };
+  const saved = put(items, { cards: [items[2], items[6]], light: 'zehir', scene: false, title: 'En; uzun vitrin adı buraya sığmaz' });
+  const shelf = readShelf(saved);
+  assert.deepEqual([shelf.cards.map((c) => c.id), shelf.light, shelf.scene, shelf.title, shelf.chosen], [['k2', 'k6'], 'zehir', false, 'En, uzun vitrin adı bu', true]);
+  assert.ok(saved[2].tags.includes('steam'));
+  assert.deepEqual(writeShelf(saved, shelf), []); // Değişmeyen vitrin yeniden yazılmaz.
+  // Kartı düzenlemek vitrindeki yerini bozmaz, vitrini boşaltmak etiketleri siler.
+  assert.ok(gameTags({ platform: 'steam', endless: true, tags: saved[2].tags }).some((t) => t.startsWith('vitrin:1;')));
+  assert.equal(readShelf(put(saved, { ...shelf, cards: [] })).chosen, false);
+});
+
+test('oyuncu sayıları kitaplıkla kartları iki kez saymaz', () => {
+  const items = [game({ source: 'steam:7', progress: 60, rating: 9, status: 'done' }), game({ title: 'Telefon oyunu', progress: 30, rating: 6, genre: 'Bulmaca' })];
+  const feat = (name, percent) => ({ name, icon: '', percent, at: 1 });
+  const library = {
+    games: [{ title: 'Hades', source: 'steam:7', cover: '', genre: 'Aksiyon, Roguelike', hours: 62, recent: 4 }, { title: 'Hiç açılmadı', source: 'steam:8', cover: '', genre: 'Yarış', hours: 0, recent: 0 }],
+    feats: new Map([[7, { done: 3, total: 3, best: [feat('a', 5), feat('b', 1), feat('c', 2)] }], [8, { done: 0, total: 9, best: [] }]]),
+  };
+  const s = playerStats(items, library);
+  assert.deepEqual([s.hours, s.played, s.games.length, s.recent, s.feats, s.perfect, s.finished, s.rating], [92, 2, 3, 4, 3, 1, 1, 7.5]);
+  assert.deepEqual(s.genres, [['Aksiyon', 62], ['Bulmaca', 30]]);
+  assert.deepEqual(s.tiers, [0, 0, 1, 1, 0, 0, 0]);
+  assert.deepEqual(s.rarest.map((f) => [f.name, f.game]), [['b', 'Hades'], ['c', 'Hades']]);
+  assert.deepEqual(playerStats([], null).games, []);
 });
 
 test('Steam saatleri yalnızca ileri gider', () => {

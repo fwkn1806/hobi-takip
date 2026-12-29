@@ -6,7 +6,7 @@ export const TYPES = {
   kitap: {
     slug: 'manga', label: 'Manga', plural: 'Mangalar', creator: 'Yazar veya çizer',
     status: { planned: 'Okunacak', active: 'Okuyorum', done: 'Okudum', dropped: 'Yarım bıraktım' },
-    progress: 'Kaldığım bölüm', total: 'Toplam bölüm', best: 10,
+    progress: 'Kaldığım bölüm', total: 'Toplam bölüm',
   },
   oyun: {
     slug: 'video-oyunu', label: 'Video oyunu', plural: 'Video oyunları', creator: 'Yapımcı veya platform',
@@ -16,15 +16,14 @@ export const TYPES = {
   muzik: {
     slug: 'muzik', label: 'Müzik', plural: 'Müzikler', creator: 'Sanatçı',
     status: { planned: 'Dinlenecek', active: 'Dinliyorum', done: 'Dinledim' },
-    progress: null, total: null, best: 10,
+    progress: null, total: null,
   },
 };
 
-/** Verilebilecek en yüksek puan. Manga ve şarkılar 10 üzerinden küsuratlı, oyunlar 5 üzerinden tam puan alır. */
-export const bestOf = (type) => TYPES[type].best ?? 5;
-
 /** Manganın ayrıntı puanları. Kayıtta bu sırayla durur; sırası değiştirilmez. */
 export const ASPECTS = ['Hikâye', 'Çizim', 'Karakterler', 'Dövüşler', 'Evren'];
+// Puanı scores dizisiyle duran hobiler ve ayrıntı sayıları. Oyunun ayrıntısı yoktur, dizisi boştur.
+const DETAILS = { kitap: ASPECTS.length, oyun: 0 };
 
 export const STATUSES = { active: 'Devam eden', planned: 'Sırada', dropped: 'Yarım kalan', done: 'Biten' };
 
@@ -58,12 +57,12 @@ export function normalizeItem(raw) {
   const type = TYPES[raw.type];
   const status = Object.hasOwn(type.status, raw.status) ? raw.status : 'planned';
   const createdAt = Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now();
-  const steps = type.best ? 10 : 1;
   const score = (v) => {
-    const n = Math.round(Number(v) * steps) / steps;
-    return n >= 0 && n <= bestOf(raw.type) ? n : 0;
+    const n = Math.round(Number(v) * 10) / 10;
+    return n >= 0 && n <= 10 ? n : 0;
   };
-  // Ayrıntı puanı olmayan manga kaydı eskidir, puanı 5 üzerindendir.
+  // Dizisi olmayan manga ya da oyun kaydı eskidir, puanı 5 üzerindendir.
+  const details = DETAILS[raw.type];
   const detailed = Array.isArray(raw.scores);
   return {
     id: typeof raw.id === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(raw.id) ? raw.id : crypto.randomUUID(),
@@ -72,8 +71,8 @@ export function normalizeItem(raw) {
     creator: text(raw.creator, 200),
     genre: text(raw.genre, 60),
     status,
-    rating: score(raw.type === 'kitap' && !detailed ? raw.rating * 2 : raw.rating),
-    ...(raw.type === 'kitap' && { scores: ASPECTS.map((_, i) => score(detailed ? raw.scores[i] : 0)) }),
+    rating: score(details !== undefined && !detailed ? raw.rating * 2 : raw.rating),
+    ...(details !== undefined && { scores: Array.from({ length: details }, (_, i) => score(detailed ? raw.scores[i] : 0)) }),
     progress: type.progress ? amount(raw.progress) : null,
     total: type.total ? amount(raw.total) : null,
     note: text(raw.note, 2000),
@@ -93,11 +92,10 @@ const SCORED = 'puan:';
 /**
  * Veritabanındaki biçim. Güvenlik kuralları rating alanında yalnızca 0-5 arası tam sayı kabul eder ve yeni alan almaz.
  * Şarkının küsuratlı puanı bu yüzden müzikte boş duran progress alanında, manganın puanları da
- * "puan:genel;hikâye;çizim;karakterler;dövüşler;evren" biçiminde son etikette saklanır.
+ * "puan:genel;hikâye;çizim;karakterler;dövüşler;evren" biçiminde son etikette saklanır. Oyunda yalnızca genel puan yazar.
  */
 export function toDoc({ id, scores, ...item }) {
   if (item.type === 'muzik') return { ...item, rating: 0, progress: item.rating || null };
-  if (item.type !== 'kitap') return item;
   const rated = item.rating > 0 || scores.some(Boolean);
   return { ...item, rating: Math.round(item.rating / 2), tags: rated ? [...item.tags.slice(0, 19), SCORED + [item.rating, ...scores].join(';')] : item.tags };
 }
@@ -105,7 +103,7 @@ export function toDoc({ id, scores, ...item }) {
 export function fromDoc(data, id) {
   if (data.type === 'muzik') return normalizeItem({ ...data, id, rating: data.progress ?? data.rating * 2 });
   const own = Array.isArray(data.tags) && data.tags.find((t) => typeof t === 'string' && t.startsWith(SCORED));
-  if (data.type !== 'kitap' || !own) return normalizeItem({ ...data, id });
+  if (!own) return normalizeItem({ ...data, id });
   const [rating, ...scores] = own.slice(SCORED.length).split(';');
   return normalizeItem({ ...data, id, rating, scores, tags: data.tags.filter((t) => t !== own) });
 }
@@ -120,7 +118,7 @@ export function filterItems(items, { type = 'all', status = 'all', query = '', s
   const sorts = {
     new: (a, b) => b.createdAt - a.createdAt || byTitle(a, b),
     title: byTitle,
-    rating: (a, b) => b.rating / bestOf(b.type) - a.rating / bestOf(a.type) || byTitle(a, b),
+    rating: (a, b) => b.rating - a.rating || byTitle(a, b),
   };
   return out.sort(sorts[sort] ?? sorts.new);
 }

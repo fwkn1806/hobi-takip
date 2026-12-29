@@ -1,7 +1,6 @@
 import { h } from './dom.js';
 import { readScore } from './music-model.js';
 
-
 /** Şarkıdaki düzen: solda büyük sayı, sağda adı ve kaydırma çizgisi. */
 const songLayout = ({ number, slide, name, wipe }) => h('div', { class: 'm-score', role: 'group', 'aria-label': 'Puanım', 'aria-live': 'off' },
   h('span', { class: 'm-num' }, number, h('span', { 'aria-hidden': 'true' }, '/ 10')),

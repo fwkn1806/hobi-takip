@@ -5,6 +5,7 @@ import { Refused } from '../games/ask.js';
 import { steamIdOf, storeRow } from '../games/steam.js';
 import { collectNews, parseFeed } from '../games/news.js';
 import { addPlay } from '../games/play-log.js';
+import { collectFeats } from '../games/achievements.js';
 import { liveLog } from '../games/keep-log.js';
 import { open } from '../../frontend/src/lock.js';
 
@@ -20,6 +21,10 @@ function fake(over = {}) {
     ResolveVanityURL: { response: { success: 1, steamid: ID } },
     GetOwnedGames: { response: { game_count: 1, games: [{ appid: 7, name: 'Gizli Oyun', playtime_forever: 125, playtime_2weeks: 30, rtime_last_played: 1700000000 }] } },
     GetItems: { response: { store_items: [item(7, 'Gizli Oyun')] } },
+    GetPlayerAchievements: { playerstats: { success: true, achievements: [{ apiname: 'a', achieved: 1, unlocktime: 50 }, { apiname: 'b', achieved: 0, unlocktime: 0 }, { apiname: 'c', achieved: 1, unlocktime: 90 }] } },
+    GetGameAchievements: { response: { achievements: [['a', 40], ['b', 1], ['c', 2.5]].map(([n, p]) => ({ internal_name: n, localized_name: `Başarım ${n}`, icon: `${n}.jpg`, player_percent_unlocked: String(p) })) } },
+    GetPlayerSummaries: { response: { players: [{ personaname: 'Oyuncu', avatarfull: 'https://avatars.steamstatic.com/ab12_full.jpg', timecreated: 1400000000 }] } },
+    GetSteamLevel: { response: { player_level: 24 } },
     Query: { response: { store_items: [item(1, 'Az bilinen'), item(9, 'Çok bilinen™'), item(8, 'Yetişkin', { content_descriptorids: [3] })] } },
     token: { access_token: 'x' },
     external_games: [{ uid: '9', game: 90 }],
@@ -54,6 +59,32 @@ test('kitaplık yalnızca kodla açılır, düz yazıda görünmez', async () =>
   assert.deepEqual(mine.games, [[7, 'Gizli Oyun', 2.1, 1700000000, 0.5]]);
   assert.equal(mine.info[0][3], 'Aksiyon, RYO');
   assert.equal(await open(r.steam, 'başka'), null);
+});
+
+test('başarımlar en nadirden başlar, oyuncu bilgisi gelir ve ikisi de şifreli durur', async () => {
+  const r = await collect({ env, old: {}, ask: fake().ask, now: 1000, pages: 1 });
+  assert.ok(!/Başarım a|Oyuncu/.test(JSON.stringify(r)));
+  const mine = await open(r.steam, 'kod');
+  assert.deepEqual(mine.feats, [[7, 2.1, 1000, 2, 3, [['Başarım c', 'c.jpg', 2.5, 90], ['Başarım a', 'a.jpg', 40, 50]]]]);
+  assert.deepEqual(mine.player, { name: 'Oyuncu', avatar: 'https://avatars.steamstatic.com/ab12_full.jpg', since: 1400000000, level: 24 });
+  assert.equal(mine.featsState, 'ok');
+});
+
+test('başarımlara yalnızca oyun ilerleyince yeniden bakılır', async () => {
+  const games = [[7, 'Bir', 5, 200, 0], [8, 'İki', 3, 100, 0], [9, 'Hiç', 0, 0, 0]];
+  const opts = (f, more) => ({ steamid: ID, key: 'k', ask: f.ask, now: 5000, ...more });
+  const old = [[7, 5, 4000, 1, 3, []], [8, 2, 4000, 1, 3, []]];
+  const f = fake();
+  const next = await collectFeats(games, old, opts(f));
+  assert.deepEqual(next.list.map((r) => [r[0], r[3]]), [[7, 1], [8, 2]]);
+  assert.deepEqual(f.seen.map((u) => new URL(u).searchParams.get('appid')), ['8', '8']);
+  // Süre bitince, gizli profilde ya da aksaklıkta eldekiler kalır.
+  assert.deepEqual((await collectFeats(games, old, opts(fake(), { late: () => true }))).list, old);
+  const closed = await collectFeats(games, old, opts(fake({ GetPlayerAchievements: new Refused(403) })));
+  assert.deepEqual([closed.state, closed.list], ['private', old]);
+  // Başarımı olmayan oyun hata sayılmaz ve her seferinde yeniden sorulmaz.
+  const none = await collectFeats(games, [], opts(fake({ GetPlayerAchievements: new Refused(400) })));
+  assert.deepEqual([none.state, none.list[0]], ['ok', [7, 5, 5000, 0, 0, []]]);
 });
 
 test('katalog çok bilinenden başlar, yetişkin içeriği almaz, süreleri ekler', async () => {

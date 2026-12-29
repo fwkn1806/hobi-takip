@@ -23,7 +23,7 @@ test('hobiye ait olmayan alanlar ve bitmemiş kaydın tarihi temizlenir', () => 
   const i = normalizeItem({ type: 'muzik', title: 'A', status: 'active', progress: 4, total: 9, finishedAt: '2026-03-01', rating: 9, id: '../x' });
   assert.deepEqual([i.progress, i.total, i.finishedAt, i.rating], [null, null, null, 9]);
   const score = (rating, type = 'muzik') => normalizeItem({ type, title: 'A', rating }).rating;
-  assert.deepEqual([score(5.7), score('7.44'), score(10), score(10.2), score(-1), score(4.6, 'oyun'), score(7, 'kitap')], [5.7, 7.4, 10, 0, 0, 5, 0]);
+  assert.deepEqual([score(5.7), score('7.44'), score(10), score(10.2), score(-1), score(4, 'oyun'), score(4, 'kitap'), score(7, 'kitap')], [5.7, 7.4, 10, 0, 0, 8, 8, 0]);
   assert.notEqual(i.id, '../x');
 });
 
@@ -68,8 +68,12 @@ test('şarkının küsuratlı puanı kuralların kabul ettiği alanda saklanır'
   assert.deepEqual(fromDoc(data, id), song);
   assert.deepEqual([toDoc({ ...song, rating: 0 }).progress, fromDoc({ ...data, progress: null }, id).rating], [null, 0]);
   assert.equal(fromDoc({ ...data, rating: 4, progress: null }, id).rating, 8);
-  const game = normalizeItem({ id: 'b', type: 'oyun', title: 'B', rating: 4, progress: 12.5, createdAt: 1 });
-  assert.deepEqual(fromDoc(toDoc(game), 'b'), game);
+  // Oyunda saat progress alanındadır, puan etikette durur; 5 üzerinden verilmiş eski puan ikiye katlanır.
+  const game = normalizeItem({ id: 'b', type: 'oyun', title: 'B', rating: 7.4, scores: [], progress: 12.5, tags: ['steam', 'vitrin:1;kor;1;Vitrinim'], createdAt: 1 });
+  const doc = toDoc(game);
+  assert.deepEqual([doc.rating, doc.progress, doc.tags], [4, 12.5, ['steam', 'vitrin:1;kor;1;Vitrinim', 'puan:7.4']]);
+  assert.deepEqual(fromDoc(doc, 'b'), game);
+  assert.equal(fromDoc({ ...doc, rating: 4, tags: ['steam'] }, 'b').rating, 8);
 });
 
 test('manganın ayrıntılı puanları kuralların kabul ettiği biçimde saklanır ve aynen geri gelir', () => {

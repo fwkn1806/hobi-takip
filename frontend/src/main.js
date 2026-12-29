@@ -1,6 +1,6 @@
 import './style.css';
 import { h, showDialog } from './dom.js';
-import { TYPES, STATUSES, bestOf, normalizeItem, filterItems, today } from './model.js';
+import { TYPES, STATUSES, normalizeItem, filterItems, today } from './model.js';
 import { computeStats, FINISHED, finishedYears } from './stats.js';
 import { timelineChart, genreChart, hideTip } from './charts.js';
 import { createStore } from './store.js';
@@ -13,7 +13,7 @@ import { accountCode } from './games-data.js';
 import { createHome } from './home.js';
 import { createManga, TABS } from './manga.js';
 import { openMangaForm } from './manga-form.js';
-import { createGames } from './games.js';
+import { createGames, GAME_TABS } from './games.js';
 import { openGameForm } from './games-form.js';
 import { gameTags } from './games-model.js';
 import { lastChapter } from './latest.js';
@@ -127,7 +127,7 @@ function card(item) {
       pct !== null && h('span', { class: 'cover-progress' }, h('i', { style: `width:${pct}%` }))),
     h('span', { class: 'meta' },
       h('span', {}, detail),
-      item.rating > 0 && h('span', { class: 'stars', role: 'img', 'aria-label': `${bestOf(item.type)} üzerinden ${item.rating}` }, `★ ${item.rating}${bestOf(item.type) === 10 ? ' / 10' : ''}`))));
+      item.rating > 0 && h('span', { class: 'stars', role: 'img', 'aria-label': `10 üzerinden ${item.rating}` }, `★ ${item.rating} / 10`))));
 }
 
 function shelfView() {
@@ -312,12 +312,13 @@ const mangaActions = {
 };
 
 /* ---------- Video oyunu sayfası ---------- */
-const PLACED = { active: 'masana kondu', planned: 'destene girdi', done: 'albümüne girdi' };
+const PLACED = { active: 'oynadıklarına eklendi', planned: 'sıraya eklendi', done: 'bitirdiklerine eklendi' };
 const gameActions = {
   say: (message) => toast(message),
   edit: (item) => openForm(item),
   create: ({ title, ...known }) => openGameForm(undefined, ownForm, { title, tags: gameTags(known) }),
   change: (item, patch) => change(item, patch),
+  put: (items) => { if (items.length) put(items); },
   add(fields) {
     const item = normalizeItem({ ...fields, type: 'oyun', finishedAt: null });
     state.items = [...state.items, item];
@@ -377,7 +378,7 @@ function readRoute() {
     mangaTab = Object.hasOwn(TABS, sub ?? '') ? sub : 'kesfet';
     return 'manga';
   }
-  if (type === 'oyun') { gamesTab = sub === 'haberler' ? sub : ''; return 'oyun'; }
+  if (type === 'oyun') { gamesTab = Object.hasOwn(GAME_TABS, sub ?? '') ? sub ?? '' : ''; return 'oyun'; }
   if (type === 'muzik') return 'muzik';
   return name === 'raf' ? 'raf' : name === 'istatistik' ? name : 'home';
 }
@@ -410,7 +411,7 @@ function render() {
   document.body.classList.toggle('is-manga', onManga);
   document.body.classList.toggle('is-oyun', onGames);
   document.body.classList.toggle('is-muzik', onMusic);
-  for (const [el, color] of themeColors) el.content = onGames ? '#f4652f' : onMusic ? '#05060a' : onHome || onManga ? '#22355f' : color;
+  for (const [el, color] of themeColors) el.content = onGames ? '#120d0b' : onMusic ? '#05060a' : onHome || onManga ? '#22355f' : color;
   const icon = (!onHome && route !== 'istatistik' && ICONS[state.type]) || './icon.svg';
   if (tabIcon.getAttribute('href') !== icon) tabIcon.setAttribute('href', icon);
   if (!onManga) manga?.leave();

@@ -24,6 +24,8 @@ test('kullanıcı kendi kaydını yazar, okur, siler', async () => {
   await assertSucceeds(setDoc(at('ali'), { ...valid, progress: 12.5, rating: 0, finishedAt: null }));
   await assertSucceeds(setDoc(at('ali'), { ...valid, status: 'dropped', source: 'anilist:30002', kind: 'manhwa', cover: 'https://ornek.test/kapak.jpg', tags: ['Wuxia', 'Dövüş'] }));
   await assertSucceeds(setDoc(at('ali'), toDoc(normalizeItem({ type: 'muzik', title: 'Reckoner', status: 'done', rating: 7.4, cover: 'https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg' }))));
+  // Oyun kartı: küsuratlı puan ve vitrindeki yer etiketlerde durur.
+  await assertSucceeds(setDoc(at('ali'), toDoc(normalizeItem({ type: 'oyun', title: 'Hades', status: 'active', progress: 38.6, rating: 8.8, scores: [], source: 'steam:1145360', tags: ['steam', 'sonsuz', 'vitrin:5;zehir;1;En, uzun vitrin adı bu'] }))));
   // Ayrıntılı puanlar, bütün etiketler doluyken de kurallara uyar.
   await assertSucceeds(setDoc(at('ali'), toDoc(manga)));
   await assertSucceeds(setDoc(at('ali'), toDoc({ ...manga, tags: Array.from({ length: 20 }, (_, i) => `${i}`.padEnd(38, 'a')) })));

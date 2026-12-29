@@ -3,9 +3,10 @@ import { normalizeItem, today } from './model.js';
 import { gameTags, isEndless, platformOf, PLATFORMS, steamLink } from './games-model.js';
 import { loadCatalog, rememberHeroes, steamCover } from './games-data.js';
 import { createCard } from './games-card.js';
+import { scoreRow } from './games-hand.js';
+import { scoreField } from './score-field.js';
 
-const PLACES = { active: 'Masada', planned: 'Destede', done: 'Albümde' };
-const WORDS = ['Puan vermedin', 'Vakit kaybı', 'İdare eder', 'Güzel', 'Çok iyi', 'Efsane'];
+const PLACES = { planned: 'Sırada', active: 'Oynuyorum', done: 'Bitirdim' };
 
 /**
  * Oyun kartı penceresi: solda kartın kendisi durur ve yazdıkça değişir.
@@ -27,17 +28,17 @@ export function openGameForm(item, actions, start = {}) {
   const storeNote = h('small', {}, 'Yapıştırırsan kapağı Steam’den gelir.');
   const note = h('textarea', { name: 'note', rows: 2, maxlength: 2000, placeholder: 'Aklında ne kaldı?' });
   note.value = from.note;
-  const word = h('small', {});
+  const score = scoreField({ oninput: () => draw(), arrange: scoreRow });
   const totalField = field('Kaç saatte biter?', total);
   const dateField = field('Bitirdiğim gün', finishedAt, 'Hatırlamıyorsan boş bırak.');
 
   const form = h('form', { method: 'dialog', class: 'g-form' },
     field('Oyunun adı', title),
-    h('fieldset', {}, h('legend', {}, 'Kart nerede dursun?'), choice('status', PLACES, from.status)),
+    h('fieldset', {}, h('legend', {}, 'Durumu'), choice('status', PLACES, from.status)),
     h('fieldset', {}, h('legend', {}, 'Nerede oynuyorsun?'), choice('platform', platforms, platformOf(from) || (item ? '' : 'steam'))),
     h('fieldset', {}, h('legend', {}, 'Oyunun sonu var mı?'), choice('end', { var: 'Sonu var', yok: 'Sonu yok' }, isEndless(from) ? 'yok' : 'var')),
     h('div', { class: 'g-pair' }, field('Oynadığım saat', hours), totalField, dateField),
-    h('fieldset', {}, h('legend', {}, 'Puanım'), h('div', { class: 'g-stars' }, choice('rating', Object.fromEntries([1, 2, 3, 4, 5].map((n) => [n, String(n)])), String(from.rating)), word)),
+    score.el,
     field('Notum', note),
     h('details', {}, h('summary', {}, 'Kapak ve diğer bilgiler'),
       h('label', { class: 'g-field' }, h('span', {}, 'Steam mağaza adresi'), store, storeNote),
@@ -47,31 +48,21 @@ export function openGameForm(item, actions, start = {}) {
       h('button', { type: 'button', class: 'g-btn', onclick: () => dialog.close() }, 'Vazgeç'),
       h('button', { type: 'submit', class: 'g-btn main' }, item ? 'Kaydet' : 'Kartı yap')));
 
-  // Aynı puana yeniden basmak puanı siler.
-  let rating = from.rating;
-  for (const input of form.querySelectorAll('input[name=rating]')) {
-    input.addEventListener('click', () => {
-      if (rating === Number(input.value)) { input.checked = false; rating = 0; } else rating = Number(input.value);
-      draw();
-    });
-  }
-
   let cover = { cover: from.cover, source: from.source };
-  const card = createCard(() => card.flip());
+  const card = createCard({ onpress: () => card.flip(), rear: true });
 
   function read() {
     const data = Object.fromEntries(new FormData(form));
     const endless = data.end === 'yok';
     return normalizeItem({
-      ...from, ...data, ...cover, title: title.value.trim() || 'Adsız kart', rating,
-      total: endless ? null : data.total || null, tags: gameTags({ platform: data.platform, endless }),
+      ...from, ...data, ...cover, title: title.value.trim() || 'Adsız kart', rating: score.value,
+      total: endless ? null : data.total || null, tags: gameTags({ platform: data.platform, endless, tags: from.tags }),
     });
   }
   function draw() {
     const next = read();
     totalField.hidden = isEndless(next) || next.status === 'done';
     dateField.hidden = next.status !== 'done';
-    word.textContent = WORDS[rating];
     card.paint(next);
   }
   form.addEventListener('input', (e) => {
@@ -96,6 +87,7 @@ export function openGameForm(item, actions, start = {}) {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!title.value.trim()) { title.focus(); return; }
+    if (!score.check()) return;
     dialog.close();
     actions.save({ ...read(), id: item?.id ?? crypto.randomUUID(), createdAt: item?.createdAt ?? Date.now(), updatedAt: Date.now() }, !item);
   });
@@ -106,6 +98,7 @@ export function openGameForm(item, actions, start = {}) {
       h('div', { class: 'g-side' },
         h('div', { class: 'g-head' }, h('h2', { id: 'game-title' }, item ? 'Kartı düzenle' : 'Yeni kart'), h('button', { type: 'button', class: 'g-close', 'aria-label': 'Kapat', onclick: () => dialog.close() }, '×')),
         form)));
+  score.value = from.rating;
   draw();
   document.body.append(dialog);
   showDialog(dialog);

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 test('sayfaların stilleri birbirinin sınıf adını kullanmaz', () => {
   const owner = new Map();
   const clashes = [];
-  for (const page of ['home', 'manga', 'games', 'music']) {
+  for (const page of ['home', 'manga', 'games', 'games-card', 'music']) {
     const css = readFileSync(new URL(`../src/${page}.css`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     const names = new Set([...css.matchAll(/(?:^|[,{};])\s*\.([a-z][\w-]*)/gm)].map((m) => m[1]));
     for (const name of names) {

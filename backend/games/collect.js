@@ -1,7 +1,7 @@
 // Video oyunu sayfasının verileri. Kullanım: node collect.js <çıktı klasörü>
 //
 // Anahtarlar GitHub'daki gizli alanlardan gelir ve hiçbiri zorunlu değildir; eksik olanın işi atlanır:
-//   STEAM_API_KEY, STEAM_PROFIL, HOBI_KODU      kitaplığın ve saatlerin (şifreli yazılır)
+//   STEAM_API_KEY, STEAM_PROFIL, HOBI_KODU      kitaplığın, saatlerin ve başarımların (şifreli yazılır)
 //   TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET      oyunların kaç saatte bittiği
 // Kayıtlar (log) herkese açık olduğu için buraya kitaplıkla ilgili sayı ya da ad yazılmaz.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { ask as realAsk, Refused } from './ask.js';
 import { collectNews, ownNews } from './news.js';
 import { addPlay } from './play-log.js';
+import { collectFeats, playerOf } from './achievements.js';
 import { lengthsOf, openIgdb } from './igdb.js';
 import { ownedGames, popularGames, steamIdOf, storeItems, storeRow, tagNames } from './steam.js';
 import { open, seal } from '../../frontend/src/lock.js';
@@ -17,6 +18,8 @@ import { open, seal } from '../../frontend/src/lock.js';
 const DAY = 864e5;
 // Kendi oyunlarının duyurularına en çok bu kadar süre ayrılır, yetişmeyenin eskisi kalır.
 const NEWS_MS = 60000;
+// Başarımlar için de öyle. İlk seferde yetişmeyen oyunlar sonraki yenilemelerde tamamlanır.
+const FEATS_MS = 75000;
 
 /** Bir işin sonucunu sitede gösterilecek kısa duruma çevirir. */
 const problem = (e) => (e instanceof Refused ? 'key' : 'error');
@@ -54,14 +57,22 @@ export async function collect({ env, old, ask = realAsk, now = Date.now(), pages
         const rows = new Map((await storeItems(owned, key, ask)).map((i) => [i.appid, storeRow(i, tags)]));
         const before = steam && await open(steam, code);
         const played = list.filter((g) => g[3]).sort((a, b) => b[3] - a[3]).map(([appid]) => appid);
-        const end = Date.now() + NEWS_MS;
-        const news = await ownNews(played, before?.news, ask, now, () => Date.now() > end);
+        const start = Date.now();
+        const [news, feats, player] = await Promise.all([
+          ownNews(played, before?.news, ask, now, () => Date.now() > start + NEWS_MS),
+          collectFeats(list, before?.feats, { steamid: id, key, ask, now, late: () => Date.now() > start + FEATS_MS }),
+          playerOf(id, key, ask),
+        ]);
+        console.log(`Başarımlar: ${feats.state}.`);
         // Günlük bu kodla açılamıyorsa kod yanlıştır; olduğu gibi kalır.
         const diary = log && await open(log, code);
         const counted = !log || diary ? addPlay(diary, list, now) : null;
         if (counted) log = await seal(counted, code);
         else console.log('Oyun günlüğü açılamadı, olduğu gibi kaldı.');
-        steam = { at: now, ...await seal({ games: list, info: owned.map((n) => rows.get(n)).filter(Boolean), news, countedFrom: counted?.from ?? 0 }, code) };
+        steam = { at: now, ...await seal({
+          games: list, info: owned.map((n) => rows.get(n)).filter(Boolean), news, countedFrom: counted?.from ?? 0,
+          feats: feats.list, featsState: feats.state, player: player ?? before?.player ?? null,
+        }, code) };
         status.steam = 'ok';
       }
     } catch (e) {

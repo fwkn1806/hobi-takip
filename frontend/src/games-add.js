@@ -3,7 +3,7 @@ import { gameTags, searchGames } from './games-model.js';
 import { loadCatalog, rememberHeroes } from './games-data.js';
 import { calm, hoursText, picture } from './games-card.js';
 
-const PLACES = [['active', 'Masaya', 'Masada'], ['planned', 'Desteye', 'Destede'], ['done', 'Albüme', 'Albümde']];
+const PLACES = [['active', 'Oynuyorum', 'Oynadıklarında'], ['planned', 'Sıraya', 'Sırada'], ['done', 'Bitirdim', 'Bitirdiklerinde']];
 const ago = new Intl.RelativeTimeFormat('tr', { numeric: 'auto' });
 /** "3 gün önce", "2 ay önce". */
 function when(time) {
@@ -39,7 +39,7 @@ export function openGameAdd({ actions, items, library, links }) {
       h('span', { class: 'g-thumb' }, picture(game)),
       h('span', { class: 'g-name' }, h('strong', {}, game.title), h('span', {}, facts.join(', '))),
       mine ? h('span', { class: 'g-has' }, PLACES.find(([s]) => s === mine.status)?.[2] ?? 'Ekli')
-        : h('span', { class: 'g-acts' }, PLACES.map(([status, label]) => h('button', { type: 'button', class: 'g-btn small', 'aria-label': `${game.title}, ${label.toLocaleLowerCase('tr')} koy`, onclick: () => place(game, status) }, label))));
+        : h('span', { class: 'g-acts' }, PLACES.map(([status, label]) => h('button', { type: 'button', class: 'g-btn small', 'aria-label': `${label}: ${game.title}`, onclick: () => place(game, status) }, label))));
   }
   const group = (title, games) => games.length > 0 && h('section', {}, h('h3', {}, title), h('ul', { class: 'g-rows' }, games.map(row)));
 

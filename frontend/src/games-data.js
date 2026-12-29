@@ -6,6 +6,7 @@ import { steamId } from './games-model.js';
 const STEAM_FILES = 'https://shared.steamstatic.com/store_item_assets/steam/apps/';
 const COVER = 'library_600x900_2x.jpg';
 const HERO = 'library_hero.jpg';
+const ICONS = 'https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/';
 
 export const steamCover = (id, file = 0) => (file === '' ? '' : `${STEAM_FILES}${id}/${file || COVER}`);
 const steamHero = (id, file = 0) => (file === '' ? '' : `${STEAM_FILES}${id}/${file || HERO}`);
@@ -31,7 +32,10 @@ export async function readData(name) {
   }
 }
 
-/** Steam: { status, checkedAt, games: [{…, hours, playedAt, recent}] | null, news }. news oyunlarının duyurularıdır. status 'lock' kodun uymadığını söyler. */
+/**
+ * Steam: { status, checkedAt, games: [{…, hours, playedAt, recent}] | null, news, feats, featsState, player }.
+ * news oyunlarının duyurularıdır. feats: Map(steam no → { done, total, best: [{ name, icon, percent, at }] }). status 'lock' kodun uymadığını söyler.
+ */
 export async function loadLibrary(code) {
   const [links, box] = await Promise.all([readData('connections.json'), readData('steam.json')]);
   const library = { status: links?.steam ?? 'none', catalog: links?.catalog ?? 'none', checkedAt: box?.at ?? 0, games: null };
@@ -44,6 +48,11 @@ export async function loadLibrary(code) {
   })).sort((a, b) => b.playedAt - a.playedAt || b.hours - a.hours);
   library.news = mine.news ?? [];
   library.countedFrom = mine.countedFrom ?? 0;
+  library.feats = new Map((mine.feats ?? []).map(([id, , , done, total, best]) => [id, {
+    done, total, best: best.map(([name, icon, percent, at]) => ({ name, icon: icon && `${ICONS}${id}/${icon}`, percent, at: at * 1000 })),
+  }]));
+  library.featsState = mine.featsState ?? '';
+  library.player = mine.player ?? null;
   return library;
 }
 export const hoursById = (library) => new Map((library.games ?? []).map((g) => [Number(g.source.slice(6)), g.hours]));

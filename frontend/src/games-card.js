@@ -1,5 +1,6 @@
 import { h } from './dom.js';
-import { fillOf, hoursOf, isEndless, LEVEL, levelOf, metalOf, platformOf } from './games-model.js';
+import './games-card.css';
+import { hoursOf, levelOf, platformOf, TIERS } from './games-model.js';
 import { heroOf } from './games-data.js';
 
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -30,7 +31,7 @@ function drawn(title, cls) {
   const n = hash(title);
   const [ground, shape] = INKS[n % INKS.length];
   const longest = Math.max(...title.split(/\s+/).map((w) => w.length));
-  const el = h('span', { class: `gc-art ${cls}`, style: `background-color:${ground};--fit:${Math.min(30, 118 / Math.max(longest, title.length / 3.4, 4)).toFixed(1)}cqw` });
+  const el = h('span', { class: `gc-art ${cls}`, style: `background-color:${ground};--fit:${Math.max(9.5, Math.min(30, 118 / Math.max(longest, title.length / 3.4, 4))).toFixed(1)}cqw` });
   el.innerHTML = `<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMax slice" stroke="${shape}">${SHAPES[(n >>> 4) % SHAPES.length]}</svg>`;
   el.append(h('span', { class: 'gc-word' }, title));
   return el;
@@ -42,78 +43,106 @@ export function picture(item, cls = '') {
   return h('img', { class: cls, alt: '', src: item.cover, draggable: 'false', decoding: 'async', onerror: (e) => e.target.replaceWith(drawn(item.title, cls)) });
 }
 
-/** Bir oyun kartı. paint() kaydın yeni hâlini gösterir; kart yeniden kurulmadığı için renk yumuşakça ilerler. */
-export function createCard(onpress) {
+const upper = (text) => text && text[0].toLocaleUpperCase('tr') + text.slice(1);
+export const percentText = (n) => `%${oneDigit.format(n)}`;
+export const scoreText = (n) => String(Math.round(n * 10) / 10); // Puan her sayfada yazıldığı gibi noktalıdır: 7.4
+
+/**
+ * Bir oyun kartı. paint(kayıt, { feats, number, playedAt }) kaydın yeni hâlini gösterir; oynama süresi arttıkça çerçevesi ve parıltısı gelişir.
+ * rear: arka yüzü de olsun (çevrilebilen kart). follow: ışığı fareyle ya da parmakla izlenecek alan, verilmezse kartın kendisi.
+ */
+export function createCard({ onpress, rear: hasRear = false, follow } = {}) {
   const pic = h('span', { class: 'gc-pic' });
-  const label = h('i', { class: 'gc-label' });
-  const rear = h('span', { class: 'gc-face gc-rear' });
-  const body = h('span', { class: 'gc-body' }, h('span', { class: 'gc-face gc-front' }, pic, h('i', { class: 'gc-glare' })), rear);
-  const el = h('button', { type: 'button', class: 'gc', onclick: () => onpress?.() }, body);
+  const pips = h('span', { class: 'gc-pips' });
+  const time = h('span', { class: 'gc-time' });
+  const rear = hasRear && h('span', { class: 'gc-face gc-rear' });
+  const body = h('span', { class: 'gc-body' },
+    h('span', { class: 'gc-face gc-front' }, pic, h('i', { class: 'gc-foil' }), h('i', { class: 'gc-foil fine' }), h('span', { class: 'gc-plate' }, pips, time), h('i', { class: 'gc-crown' }), h('i', { class: 'gc-glare' })), rear);
+  const el = h(onpress ? 'button' : 'span', { type: onpress && 'button', class: 'gc', onclick: () => onpress?.() }, body);
   let drawnFor = null;
   let last = null;
 
-  el.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'touch') return;
+  const area = follow ?? el;
+  area.addEventListener('pointermove', (e) => {
+    // Parmakla ışık yalnızca elde tutulan kartta izlenir; listede kaydırmaya karışmaz.
+    if (e.pointerType === 'touch' && !follow) return;
     const r = el.getBoundingClientRect();
-    const [u, v] = [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
+    const at = (v, from, size) => Math.min(1, Math.max(0, (v - from) / size));
+    const [u, v] = [at(e.clientX, r.left, r.width), at(e.clientY, r.top, r.height)];
     el.classList.add('live');
-    el.style.setProperty('--mx', u * 100);
-    el.style.setProperty('--my', v * 100);
+    el.style.setProperty('--mx', (u * 100).toFixed(1));
+    el.style.setProperty('--my', (v * 100).toFixed(1));
     if (calm.matches) return;
-    el.style.setProperty('--ry', `${(u - 0.5) * 24}deg`);
-    el.style.setProperty('--rx', `${(0.5 - v) * 20 * (el.classList.contains('back') ? -1 : 1)}deg`);
+    el.style.setProperty('--ry', `${((u - 0.5) * 26).toFixed(1)}deg`);
+    el.style.setProperty('--rx', `${((0.5 - v) * 20).toFixed(1)}deg`);
   });
-  el.addEventListener('pointerleave', () => {
+  const rest = () => {
     el.classList.remove('live');
     el.style.setProperty('--rx', '0deg');
     el.style.setProperty('--ry', '0deg');
-  });
+  };
+  area.addEventListener('pointerleave', rest);
+  area.addEventListener('pointercancel', rest);
+
+  /** Işık karttan bir kez geçer: seviye atlayınca ve oyun bitince. */
+  function shine() {
+    el.classList.remove('up');
+    void el.offsetWidth;
+    el.classList.add('up');
+    setTimeout(() => el.classList.remove('up'), 1100);
+  }
+
+  /** Ekran okuyucuda ön yüzün adını kart söyler, arka yüz kendi yazılarıyla okunur. */
+  let front = '';
+  function say() {
+    if (!onpress || !rear) return;
+    if (el.classList.contains('back')) el.removeAttribute('aria-label'); else el.setAttribute('aria-label', `${front}, arkasını çevir`);
+  }
 
   return {
-    el, body, rear,
-    flip(on) { el.classList.toggle('back', on); el.setAttribute('aria-pressed', String(el.classList.contains('back'))); },
-    paint(item) {
+    el, body, rear, shine,
+    get flipped() { return el.classList.contains('back'); },
+    flip(on) { el.classList.toggle('back', on); say(); },
+    paint(item, { feats, number, playedAt } = {}) {
+      const hours = hoursOf(item);
+      const level = levelOf(hours);
       const face = `${item.cover}|${item.title}`;
-      if (face !== drawnFor) {
-        drawnFor = face;
-        pic.replaceChildren(picture(item, 'gc-pale'), picture(item, 'gc-full'), h('i', { class: 'gc-level' }, label), h('i', { class: 'gc-foil' }));
+      if (face !== drawnFor) { drawnFor = face; pic.replaceChildren(picture(item)); }
+      const perfect = feats?.total > 0 && feats.done === feats.total;
+      for (const [cls, on] of [['done', item.status === 'done'], ['sealed', !hours], ['perfect', perfect]]) el.classList.toggle(cls, on);
+      if (el.dataset.tier !== TIERS[level].id) {
+        el.dataset.tier = TIERS[level].id;
+        pips.replaceChildren(...Array.from({ length: level }, () => h('i')));
       }
-      const { percent, label: text } = fillOf(item);
-      const done = item.status === 'done';
-      const endless = !done && isEndless(item);
-      const level = levelOf(item);
-      const metal = endless ? metalOf(level) : '';
-      el.className = ['gc', done && 'done', endless && 'endless', metal, el.classList.contains('back') && 'back', el.classList.contains('live') && 'live'].filter(Boolean).join(' ');
-      el.style.setProperty('--p', percent);
-      el.style.setProperty('--next', Math.round(((hoursOf(item) % LEVEL) / LEVEL) * 100));
-      label.textContent = text ?? `${hoursText(hoursOf(item))} saat`;
-      label.hidden = done;
-      el.setAttribute('aria-label', `${item.title}, kartı çevir`);
-      el.setAttribute('aria-pressed', String(el.classList.contains('back')));
-      paintRear(item);
-      // Yeni seviyede ışık karttan bir kez geçer.
-      if (endless && last?.id === item.id && last.level < level) {
-        el.classList.add('up');
-        setTimeout(() => el.classList.remove('up'), 950);
-      }
-      last = { id: item.id, level };
+      time.textContent = hours ? `${hoursText(hours)} saat` : 'Yeni';
+      front = `${item.title}, ${time.textContent}`;
+      say();
+      if (rear) paintRear(rear, item, { feats, number, playedAt, level });
+      if (last?.id === item.id && (last.level < level || (last.status !== 'done' && item.status === 'done'))) shine();
+      last = { id: item.id, level, status: item.status };
     },
   };
+}
 
-  /** Arka yüz: geniş görsel, saat, tarih, puan ve not. */
-  function paintRear(item) {
-    const hero = heroOf(item) || item.cover;
-    const place = { steam: 'Steam', telefon: 'telefon' }[platformOf(item)];
-    const kind = [item.genre, place].filter(Boolean).join(', ');
-    rear.replaceChildren(
-      hero ? h('img', { class: 'gc-wide', alt: '', src: hero, draggable: 'false', onerror: (e) => e.target.replaceWith(h('span', { class: 'gc-wide' }, drawn(item.title, ''))) })
-        : h('span', { class: 'gc-wide' }, drawn(item.title, '')),
-      h('b', {}, item.title),
-      kind && h('em', {}, kind[0].toLocaleUpperCase('tr') + kind.slice(1)),
-      h('span', { class: 'gc-big' }, hoursText(hoursOf(item)), h('small', {}, 'saat')),
-      h('span', { class: 'gc-facts' },
-        h('span', {}, h('i', {}, item.status === 'done' ? 'Bitirdim' : 'Eklediğim gün'), h('strong', {}, item.status === 'done' ? (item.finishedAt ? dayText(item.finishedAt) : 'Tarih yok') : dayText(item.createdAt))),
-        item.rating > 0 && h('span', {}, h('i', {}, 'Puanım'), h('strong', {}, `${item.rating} / 5`))),
-      item.note ? h('q', {}, item.note) : '');
-  }
+/** Kartın arkası: geniş görsel, saat, başarımlar, puan, bitirme tarihi ve not. */
+function paintRear(rear, item, { feats, number, playedAt, level }) {
+  const hero = heroOf(item) || item.cover;
+  const place = { steam: 'Steam', telefon: 'telefon' }[platformOf(item)];
+  const fact = (label, value) => h('span', { class: 'gc-fact' }, h('i', {}, label), h('strong', {}, value));
+  const rarest = [...(feats?.best ?? [])].sort((a, b) => a.percent - b.percent).slice(0, 3);
+  rear.classList.toggle('roomy', !feats?.total);
+  rear.replaceChildren(...[
+    h('span', { class: 'gc-wide' }, hero ? h('img', { alt: '', src: hero, draggable: 'false', onerror: (e) => e.target.replaceWith(drawn(item.title, '')) }) : drawn(item.title, '')),
+    h('span', { class: 'gc-name' }, h('b', {}, item.title), h('em', {}, upper([item.genre, place].filter(Boolean).join(', ')) || `${TIERS[level].name} kart`)),
+    h('span', { class: 'gc-sum' }, h('span', { class: 'gc-big' }, hoursText(hoursOf(item)), h('small', {}, 'saat')),
+      item.rating > 0 && h('span', { class: 'gc-big gc-score' }, scoreText(item.rating), h('small', {}, 'puanım'))),
+    feats?.total > 0 && h('span', { class: 'gc-feats' },
+      h('span', { class: 'gc-fact' }, h('i', {}, 'Başarımlar'), h('strong', {}, feats.done === feats.total ? `${feats.total} başarımın hepsi` : `${feats.done} / ${feats.total}`)),
+      h('span', { class: 'gc-bar' }, h('i', { style: `width:${(feats.done / feats.total) * 100}%` })),
+      rarest.map((f) => h('span', { class: 'gc-feat' }, f.icon ? h('img', { alt: '', src: f.icon, draggable: 'false', onerror: (e) => e.target.replaceWith(h('i')) }) : h('i'), h('span', {}, f.name), h('strong', { 'aria-label': `Oyuncuların ${percentText(f.percent)} kadarında var` }, percentText(f.percent))))),
+    item.status === 'done' ? fact('Bitirdim', item.finishedAt ? dayText(item.finishedAt) : 'Tarihini yazmadın') : fact('Eklediğim gün', dayText(item.createdAt)),
+    playedAt > 0 && item.status !== 'done' && fact('Son oynadığım gün', dayText(playedAt)),
+    item.note && h('q', {}, item.note),
+    number && h('span', { class: 'gc-no' }, `${TIERS[level].name} kart`, h('i', {}, `No. ${String(number).padStart(3, '0')}`)),
+  ].filter(Boolean));
 }
