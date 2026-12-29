@@ -26,11 +26,22 @@ export function rankOf(chapters) {
   const [from, name] = RANKS[n];
   const next = RANKS[n + 1];
   return {
+    index: n,
     name,
+    goal: next?.[0] ?? null,
     next: next?.[1] ?? null,
     left: next ? next[0] - chapters : 0,
     percent: next ? ((chapters - from) / (next[0] - from)) * 100 : 100,
   };
+}
+
+/** Bir serideki ustalık: okudukça açılan beş basamak. */
+export const MASTERY = [[1, 'Çırak'], [30, 'Yetkin'], [100, 'Usta'], [250, 'Büyük usta'], [500, 'Efsane']];
+
+/** { level: 0-5, name, next: sonraki basamağın bölümü ya da null } */
+export function masteryOf(chapters) {
+  const level = MASTERY.filter(([need]) => chapters >= need).length;
+  return { level, name: MASTERY[level - 1]?.[1] ?? 'Henüz başlamadın', next: MASTERY[level]?.[0] ?? null };
 }
 
 /** Son okunan başta. */

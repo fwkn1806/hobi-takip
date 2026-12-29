@@ -6,7 +6,7 @@ import { coverImg } from './cover.js';
 import { findSeries, isFree, lastChapter, rejectMatch, setFree } from './latest.js';
 import { mangaScore } from './manga-score.js';
 import { GENRES } from './manga-tags.js';
-import { hash, scrollArt } from './ink.js';
+import { clothCover } from './manga-parts.js';
 import { turkishOf, turkishSource } from './turkish.js';
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -61,7 +61,7 @@ export function openMangaForm(item, actions, title = '', { rate = false } = {}) 
     const { source, title: heading } = current();
     const src = found ? catalogFields(found).cover : start.cover;
     if (src) cover.replaceChildren(coverImg(src, 230));
-    else { cover.innerHTML = scrollArt(heading || 'Yeni seri'); }
+    else { cover.replaceChildren(clothCover(heading || 'Yeni seri')); }
     const limit = limitNow();
     chapter.limit(limit, isFree(current()));
     chapter.el.hidden = status === 'planned';
@@ -131,7 +131,7 @@ export function openMangaForm(item, actions, title = '', { rate = false } = {}) 
   });
 
   const dialog = h('dialog', { class: 'manga unrolled', tabindex: -1, 'aria-labelledby': 'entry-title', onclose: () => { clearTimeout(typing); dialog.remove(); } },
-    h('div', { class: `parchment silk-${hash(start.title || 'Yeni seri') % 5}` }, form));
+    h('div', { class: 'parchment' }, form));
   draw();
   document.body.append(dialog);
   showDialog(dialog);

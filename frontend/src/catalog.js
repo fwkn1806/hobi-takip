@@ -11,8 +11,8 @@ const WINDOW = 12000;
 const REVERSE = { name_asc: 'name_desc', name_desc: 'name_asc', popularity_asc: 'popularity_desc', score_desc: 'score_asc', chapters_desc: 'chapters_asc' };
 
 export const SORTS = {
-  name_asc: 'Ada göre (A-Z)', name_desc: 'Ada göre (Z-A)', popularity_asc: 'En çok okunan', score_desc: 'En yüksek puanlı',
-  trending_7d: 'Bu hafta yükselen', latest: 'Yeni eklenen', chapters_desc: 'En çok bölümlü',
+  popularity_asc: 'Popüler', trending_7d: 'Bu hafta yükselen', score_desc: 'En yüksek puanlı', latest: 'Yeni eklenen',
+  chapters_desc: 'En çok bölümlü', name_asc: 'Ada göre (A-Z)', name_desc: 'Ada göre (Z-A)',
 };
 export const PUBLISHING = { releasing: 'Devam ediyor', completed: 'Tamamlandı', hiatus: 'Ara verdi', cancelled: 'İptal edildi', upcoming: 'Yakında' };
 

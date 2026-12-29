@@ -18,6 +18,7 @@ import { openGameForm } from './games-form.js';
 import { gameTags } from './games-model.js';
 import { lastChapter } from './latest.js';
 import { missingFields } from './catalog.js';
+import { addReading, isLog, mergeLog, readBetween, setDay } from './reading-log.js';
 
 const app = document.getElementById('app');
 const toastEl = document.getElementById('toast');
@@ -26,6 +27,7 @@ const fmt = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
 const state = {
   user: undefined, // undefined: bekleniyor, null: giriş yapılmamış
   items: null,
+  logs: [], // Okuma günlüğü kayıtları; rafta görünmez, yalnızca manga profilindeki takvimi besler
   music: null, // Çalma listesinden gelen şarkılar ve bağlantının durumu; yüklenene kadar null
   type: 'all', status: 'all', query: '', sort: 'new', period: 'all',
 };
@@ -64,9 +66,10 @@ const save = (items) => store.save(items).then((result) => {
 const ownForm = {
   save(item, isNew) {
     // Kaydın ekranda hemen değişmesi için buluttan dönmesi beklenmez.
+    const log = item.type === 'kitap' && !isNew ? logReading(readBetween(state.items.find((i) => i.id === item.id), item)) : [];
     state.items = isNew ? [...state.items, item] : state.items.map((i) => (i.id === item.id ? item : i));
     render();
-    save([item]);
+    save([item, ...log]);
     toast(isNew ? `“${item.title}” ${item.type === 'oyun' ? PLACED[item.status] : 'listene eklendi'}.` : 'Kaydedildi.');
   },
   remove: (item) => removeItem(item),
@@ -85,7 +88,7 @@ function removeItem(item) {
 
 /* ---------- Yedek ---------- */
 function exportData() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(state.items, null, 2)], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify([...state.items, ...state.logs], null, 2)], { type: 'application/json' }));
   h('a', { href: url, download: `hobi-takip-${today()}.json` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -96,9 +99,10 @@ function importData() {
       const list = JSON.parse(await input.files[0].text());
       const items = Array.isArray(list) ? list.map(normalizeItem).filter(Boolean) : [];
       if (!items.length) { toast('Bu dosyada geçerli kayıt bulunamadı.'); return; }
-      save(items);
+      const shown = items.filter((i) => !isLog(i));
+      save([...shown, ...items.filter(isLog).map((log) => mergeLog(state.logs, log)).filter(Boolean)]);
       const skipped = list.length - items.length;
-      toast(`${items.length} kayıt yüklendi.${skipped ? ` ${skipped} geçersiz kayıt atlandı.` : ''}`);
+      toast(`${shown.length} kayıt yüklendi.${skipped ? ` ${skipped} geçersiz kayıt atlandı.` : ''}`);
     } catch {
       toast('Dosya okunamadı. Buradan indirdiğin yedek dosyasını seç.');
     }
@@ -245,20 +249,29 @@ function navigate() {
 /* ---------- Manga sayfası ---------- */
 let bumped = null;
 /** Değişikliği beklemeden gösterir, arkada kaydeder; art arda dokunuşlar üst üste sayılır. */
-function change(item, patch) {
+function change(item, patch, read = 0) {
   const next = normalizeItem({ ...item, ...patch });
   // Yalnızca bölüm değişince sayı kısa bir an büyür.
   bumped = Object.hasOwn(patch, 'progress') ? next.id : null;
   clearTimeout(change.timer);
   change.timer = setTimeout(() => { bumped = null; }, 220);
-  put([next]);
+  put([next], logReading(read));
   return next;
 }
-function put(items) {
+/** Okunan bölümleri bugünün hanesine yazar; kaydedilecek günlük kaydını döner. */
+function logReading(by) {
+  return keepLog(by ? addReading(state.logs, by) : null);
+}
+function keepLog(log) {
+  if (!log) return [];
+  state.logs = [...state.logs.filter((l) => l.id !== log.id), log];
+  return [log];
+}
+function put(items, logs = []) {
   const next = new Map(items.map((i) => [i.id, i]));
   state.items = state.items.map((i) => next.get(i.id) ?? i);
   render();
-  save(items);
+  save([...items, ...logs]);
 }
 /** Katalogdan eklenen bilgileri geri alır; bu arada okunan bölümlere dokunmaz. */
 function unlink(before) {
@@ -294,7 +307,13 @@ const mangaActions = {
     const from = item.progress ?? 0;
     const last = lastChapter(item);
     if (by > 0 && last !== null && from >= last) return;
-    change(item, { progress: Math.max(0, by > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1), updatedAt: Date.now() });
+    change(item, { progress: Math.max(0, by > 0 ? Math.floor(from) + 1 : Math.ceil(from) - 1), updatedAt: Date.now() }, by);
+  },
+  /** Takvimdeki bir günün bölüm sayısını elle düzeltir. */
+  setDay(day, n) {
+    const log = keepLog(setDay(state.logs, day, n));
+    render();
+    if (log.length) save(log);
   },
   /** Çıkmamış bir bölümde görünen kaydı son bölüme çeker. */
   fix(item, last) {
@@ -375,7 +394,7 @@ function readRoute() {
   if (type) state.type = type;
   else if (name === 'raf') state.type = 'all';
   if (type === 'kitap') {
-    mangaTab = Object.hasOwn(TABS, sub ?? '') ? sub : 'kesfet';
+    mangaTab = sub === 'seriler' ? 'arsiv' : Object.hasOwn(TABS, sub ?? '') ? sub : 'kesfet'; // Arşivin eski adresi de açılır.
     return 'manga';
   }
   if (type === 'oyun') { gamesTab = Object.hasOwn(GAME_TABS, sub ?? '') ? sub ?? '' : ''; return 'oyun'; }
@@ -411,7 +430,7 @@ function render() {
   document.body.classList.toggle('is-manga', onManga);
   document.body.classList.toggle('is-oyun', onGames);
   document.body.classList.toggle('is-muzik', onMusic);
-  for (const [el, color] of themeColors) el.content = onGames ? '#120d0b' : onMusic ? '#05060a' : onHome || onManga ? '#22355f' : color;
+  for (const [el, color] of themeColors) el.content = onGames ? '#120d0b' : onMusic ? '#05060a' : onManga ? '#0a111d' : onHome ? '#22355f' : color;
   const icon = (!onHome && route !== 'istatistik' && ICONS[state.type]) || './icon.svg';
   if (tabIcon.getAttribute('href') !== icon) tabIcon.setAttribute('href', icon);
   if (!onManga) manga?.leave();
@@ -430,7 +449,7 @@ function render() {
   if (!state.user || !state.items) { app.replaceChildren(h('p', { class: 'boot' }, 'Yükleniyor…')); return; }
   if (onManga) {
     manga ??= createManga(mangaActions);
-    manga.update(state.items, mangaTab);
+    manga.update(state.items, mangaTab, state.logs);
     if (!manga.el.isConnected) app.replaceChildren(manga.el);
     return;
   }
@@ -496,11 +515,11 @@ createStore().then((s) => {
   store = s;
   store.start({
     onUser(user) {
-      Object.assign(state, { user, items: null, music: null });
+      Object.assign(state, { user, items: null, logs: [], music: null });
       render();
       if (user) loadSongs(user.id);
     },
-    onItems(items) { state.items = items; render(); },
+    onItems(items) { Object.assign(state, { items: items.filter((i) => !isLog(i)), logs: items.filter(isLog) }); render(); },
     onError(err) { fail(err); state.items ??= []; render(); },
   });
 }).catch((err) => {

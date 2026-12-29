@@ -1,7 +1,8 @@
 import { h, showDialog } from './dom.js';
 import { chapterField } from './chapter-field.js';
-import { coverImg } from './cover.js';
+import { coverImg, framedCover } from './cover.js';
 import { isFree, setFree } from './latest.js';
+import { clothCover } from './manga-parts.js';
 import { KINDS, TYPES } from './model.js';
 import { loadSummaries, translateLink } from './summaries.js';
 import { turkishOf, turkishReady, turkishShort, turkishSource } from './turkish.js';
@@ -12,18 +13,15 @@ const STATUS = TYPES.kitap.status;
 
 export const errorText = (e) => (e.busy ? 'Katalog şu an yoğun. On saniye kadar bekleyip tekrar dene.' : 'Katalog açılamadı. Bağlantını kontrol edip tekrar dene.');
 
-export function coverOf(series, width) {
-  const url = series.cover?.x250?.x2 ?? series.cover?.x250?.x1;
-  return url ? coverImg(url, width) : h('span', { class: 'no-cover' }, series.title);
-}
+const urlOf = (series) => series.cover?.x250?.x2 ?? series.cover?.x250?.x1;
 
-/** Kapaklı seri kartı: iki çubuk arasında asılı küçük bir parşömen. */
+/** Kapaklı seri kartı. */
 export function seriesCard(series, items, open) {
   const mine = findMine(items, series);
   const chapters = chaptersOf(series);
   const turkish = turkishOf(series);
   return h('li', {}, h('button', { type: 'button', class: 'cover-card', 'data-key': `series-${series.id}`, onclick: () => open(series) },
-    h('span', { class: 'cover-art' }, coverOf(series, 190), mine && h('span', { class: 'mine-seal' }, STATUS[mine.status])),
+    h('span', { class: 'cover-art' }, urlOf(series) ? framedCover(urlOf(series), 240) : clothCover(series.title), mine && h('span', { class: 'mine-seal' }, STATUS[mine.status])),
     h('strong', {}, series.title),
     h('span', { class: 'cover-meta' }, [KINDS[series.type], chapters && `${fmt.format(chapters)}\u00a0bölüm`].filter(Boolean).join(', ')),
     turkish && h('span', { class: 'cover-meta tr' }, turkishShort(turkish), turkish.ai && h('span', { class: 'ai' }, 'yapay zekâ çevirisi'))));
@@ -80,7 +78,7 @@ export function openSeries(series, nav) {
     const chapters = chaptersOf(s);
     const turkish = turkishOf(s);
     body.replaceChildren(
-      h('div', { class: 'series-cover' }, coverOf(s, 260)),
+      h('div', { class: 'series-cover' }, urlOf(s) ? coverImg(urlOf(s), 260) : clothCover(s.title)),
       h('div', { class: 'series-head' },
         h('h2', { id: 'series-title' }, s.title),
         h('p', { class: 'series-facts' }, [KINDS[s.type], PUBLISHING[s.status], chapters && `${fmt.format(chapters)} bölüm`, s.year].filter(Boolean).join(', ')),

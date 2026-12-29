@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { doc, setDoc, getDoc, getDocs, collection, deleteDoc } from 'firebase/firestore';
 import { normalizeItem, toDoc } from '../../frontend/src/model.js';
+import { setDay, shiftDay } from '../../frontend/src/reading-log.js';
 
 let env;
 const manga = normalizeItem({ type: 'kitap', title: 'Nano Machine', status: 'done', total: 160, rating: 9.5, scores: [9, 10, 9.5, 10, 9], finishedAt: '2026-01-02' });
@@ -29,6 +30,10 @@ test('kullanıcı kendi kaydını yazar, okur, siler', async () => {
   // Ayrıntılı puanlar, bütün etiketler doluyken de kurallara uyar.
   await assertSucceeds(setDoc(at('ali'), toDoc(manga)));
   await assertSucceeds(setDoc(at('ali'), toDoc({ ...manga, tags: Array.from({ length: 20 }, (_, i) => `${i}`.padEnd(38, 'a')) })));
+  // Okuma günlüğü: her günü üç haneli dolu bir artık yıl.
+  let log = [];
+  for (let d = '2028-01-01'; d < '2029'; d = shiftDay(d, 1)) log = [setDay(log, d, 999)];
+  await assertSucceeds(setDoc(at('ali', 'ali', log[0].id), toDoc(log[0])));
   await assertSucceeds(getDoc(at('ali')));
   await assertSucceeds(getDocs(collection(env.authenticatedContext('ali').firestore(), 'users/ali/items')));
   await assertSucceeds(deleteDoc(at('ali')));
