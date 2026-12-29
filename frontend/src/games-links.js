@@ -3,6 +3,7 @@ import { h, showDialog } from './dom.js';
 const REPO = 'https://github.com/fwkn1806/hobi-takip';
 const SECRETS = `${REPO}/settings/secrets/actions/new`;
 const RUN = `${REPO}/actions/workflows/deploy.yml`;
+const day = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 const time = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 const out = (href, label) => h('a', { href, target: '_blank', rel: 'noopener' }, label);
@@ -50,6 +51,7 @@ export function openGameLinks({ library, code, add, onclose }) {
     steam.replaceChildren(h('h3', {}, 'Steam'),
       !lib ? status('Bakılıyor…', '') : ok ? status(`Bağlı. Kitaplığında ${lib.games.length} oyun var, son yenileme ${time.format(lib.checkedAt)}.`, 'ok')
         : lib.status === 'none' ? status('Henüz bağlı değil.', '') : status(STEAM_TROUBLE[lib.status] ?? STEAM_TROUBLE.error, 'bad'),
+      ok && lib.countedFrom > 0 && h('p', {}, `Hangi gün kaç saat oynadığın ${day.format(lib.countedFrom)} gününden beri sayılıyor. Oyun yılın bu günlükten çıkacak.`),
       ok ? h('p', {}, 'Kartını yaptığın Steam oyunlarının saatleri her yenilemede kendiliğinden ilerler.') : h('p', {}, 'Oyunların, kapakları ve saatleri kendiliğinden gelir. GitHub gizli alanlara yazdıklarını siteyi ziyaret edenlere göstermez. Anahtarını başka hiçbir yere yazma.'),
       ok ? h('div', { class: 'acts' }, h('button', { type: 'button', class: 'g-btn main', onclick: () => { dialog.close(); add(); } }, 'Oyunlarımı seç'), h('details', {}, h('summary', {}, 'Bağlantı adımları'), steps)) : steps);
   }

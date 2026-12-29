@@ -4,6 +4,8 @@ import { collect } from '../games/collect.js';
 import { Refused } from '../games/ask.js';
 import { steamIdOf, storeRow } from '../games/steam.js';
 import { collectNews, parseFeed } from '../games/news.js';
+import { addPlay } from '../games/play-log.js';
+import { liveLog } from '../games/keep-log.js';
 import { open } from '../../frontend/src/lock.js';
 
 const ID = '76561190000000001';
@@ -132,4 +134,59 @@ test('kendi oyunlarının duyuruları şifreli kutuda durur, okunamayanın eskis
   assert.deepEqual((await open(one.steam, 'kod')).news, news);
   const two = await collect({ env, old: one, ask: fake({ 'feeds/news': new Error('yanıt gelmedi') }).ask, now, pages: 1 });
   assert.deepEqual([two.status.steam, (await open(two.steam, 'kod')).news], ['ok', news]);
+});
+
+const at = (text) => Date.parse(text);
+const sec = (text) => at(text) / 1000;
+
+test('günlük iki bakış arasındaki farkı oynanan güne yazar', () => {
+  const start = at('2026-12-29T09:00:00Z');
+  let log = addPlay(null, [[7, 'A', 100, sec('2026-12-28T20:00:00Z'), 12], [8, 'B', 5, 0, 0]], start);
+  assert.deepEqual([log.from, log.days], [start, {}]);
+  // 31 Aralık 23.30'da (İstanbul) oynanan saat, ertesi sabah bakılsa da o güne yazılır.
+  log = addPlay(log, [[7, 'A', 102.3, sec('2026-12-31T20:30:00Z'), 14], [8, 'B', 5, 0, 0]], at('2027-01-01T06:00:00Z'));
+  assert.deepEqual(log.days, { '2026-12-31': { 7: 2.3 } });
+  // İstanbul'da gece yarısı geçtiyse yeni gündür; aynı günün saatleri toplanır.
+  log = addPlay(log, [[7, 'A', 103.4, sec('2027-01-01T21:30:00Z'), 14]], at('2027-01-01T22:00:00Z'));
+  log = addPlay(log, [[7, 'A', 103.6, sec('2027-01-01T23:00:00Z'), 14]], at('2027-01-02T00:00:00Z'));
+  assert.deepEqual(log.days['2027-01-02'], { 7: 1.3 });
+  assert.equal(log.names[7], 'A');
+});
+
+test('günlük eksik ya da yeni gelen saatleri iki kez saymaz', () => {
+  let log = addPlay(null, [[7, 'A', 100, 0, 0]], 1000);
+  // Steam bir an sıfır verdi, sonra düzeldi; oyun bir bakışta listede yoktu.
+  for (const games of [[[7, 'A', 0, 0, 0]], [], [[7, 'A', 100, 0, 0]]]) log = addPlay(log, games, 2000);
+  assert.deepEqual(log.days, {});
+  // Gizliyken 300 saat oynanmış bir oyun görünür olursa yalnızca son günlerdeki saatleri sayılır.
+  log = addPlay(log, [[9, 'C', 300, 0, 1.5]], 3000);
+  assert.deepEqual(Object.values(log.days), [{ 9: 1.5 }]);
+});
+
+test('günlük şifreli birikir, kod uymazsa dokunulmaz', async () => {
+  const game = (minutes) => ({ GetOwnedGames: { response: { games: [{ appid: 7, name: 'Gizli Oyun', playtime_forever: minutes, playtime_2weeks: 30, rtime_last_played: 0 }] } } });
+  const one = await collect({ env, old: {}, ask: fake(game(60)).ask, now: 1000, pages: 1 });
+  assert.equal(one.status.counting, true);
+  assert.equal((await open(one.steam, 'kod')).countedFrom, 1000);
+  const two = await collect({ env, old: one, ask: fake(game(180)).ask, now: 2000, pages: 1 });
+  assert.ok(!JSON.stringify(two.log).includes('Gizli'));
+  const diary = await open(two.log, 'kod');
+  assert.deepEqual([diary.from, Object.values(diary.days)], [1000, [{ 7: 2 }]]);
+  const wrong = await collect({ env: { ...env, HOBI_KODU: 'yanlış' }, old: two, ask: fake(game(240)).ask, now: 3000, pages: 1 });
+  assert.equal(wrong.log, two.log);
+  const down = await collect({ env, old: two, ask: fake({ GetTagList: new Refused(403) }).ask });
+  assert.deepEqual([down.log, down.status.counting], [two.log, true]);
+});
+
+test('canlı günlük alınamazsa yayın durur, ilk yayında durmaz', async () => {
+  const reply = (status, body) => ({ ok: status === 200, status, json: async () => body });
+  const site = (...answers) => async (name) => { const a = name === 'connections.json' ? answers.at(-1) : answers.length > 2 ? answers.shift() : answers[0]; if (a instanceof Error) throw a; return a; };
+  const none = async () => {};
+  const box = { iv: 'a', data: 'b' };
+  assert.deepEqual(await liveLog(site(reply(503), new Error('kesildi'), reply(200, box), null), none), box);
+  assert.equal(await liveLog(site(reply(404), reply(404)), none), null);
+  assert.equal(await liveLog(site(reply(404), reply(200, { steam: 'ok' })), none), null);
+  await assert.rejects(liveLog(site(reply(404), reply(200, { counting: true })), none), /durduruldu/);
+  await assert.rejects(liveLog(site(reply(500), reply(200, {})), none), /durduruldu/);
+  await assert.rejects(liveLog(site(reply(200, {}), reply(200, {})), none), /bozuk/);
 });

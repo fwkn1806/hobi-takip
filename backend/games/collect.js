@@ -4,11 +4,12 @@
 //   STEAM_API_KEY, STEAM_PROFIL, HOBI_KODU      kitaplığın ve saatlerin (şifreli yazılır)
 //   TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET      oyunların kaç saatte bittiği
 // Kayıtlar (log) herkese açık olduğu için buraya kitaplıkla ilgili sayı ya da ad yazılmaz.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ask as realAsk, Refused } from './ask.js';
 import { collectNews, ownNews } from './news.js';
+import { addPlay } from './play-log.js';
 import { lengthsOf, openIgdb } from './igdb.js';
 import { ownedGames, popularGames, steamIdOf, storeItems, storeRow, tagNames } from './steam.js';
 import { open, seal } from '../../frontend/src/lock.js';
@@ -21,13 +22,14 @@ const NEWS_MS = 60000;
 const problem = (e) => (e instanceof Refused ? 'key' : 'error');
 
 /**
- * Verileri toplar. old: yayındaki dosyalar { games, steam }. Bir kaynak o an yanıt vermezse eski verisi kalır.
+ * Verileri toplar. old: yayındaki dosyalar { games, steam, log }. Bir kaynak o an yanıt vermezse eski verisi kalır.
  * Dönen status sitedeki "Bağlantılar" penceresinde görünür: none, ok, key, profile, code, empty, error.
  */
 export async function collect({ env, old, ask = realAsk, now = Date.now(), pages }) {
   const { at = 0, steam: rows = [], lengths = {}, lengthsAt = 0 } = old.games ?? {};
   const games = { at, steam: rows, lengths, lengthsAt };
   let steam = old.steam ?? null;
+  let log = old.log ?? null;
   const status = { steam: 'none', catalog: 'none' };
   const key = env.STEAM_API_KEY?.trim();
   const profile = env.STEAM_PROFIL?.trim();
@@ -54,7 +56,12 @@ export async function collect({ env, old, ask = realAsk, now = Date.now(), pages
         const played = list.filter((g) => g[3]).sort((a, b) => b[3] - a[3]).map(([appid]) => appid);
         const end = Date.now() + NEWS_MS;
         const news = await ownNews(played, before?.news, ask, now, () => Date.now() > end);
-        steam = { at: now, ...await seal({ games: list, info: owned.map((n) => rows.get(n)).filter(Boolean), news }, code) };
+        // Günlük bu kodla açılamıyorsa kod yanlıştır; olduğu gibi kalır.
+        const diary = log && await open(log, code);
+        const counted = !log || diary ? addPlay(diary, list, now) : null;
+        if (counted) log = await seal(counted, code);
+        else console.log('Oyun günlüğü açılamadı, olduğu gibi kaldı.');
+        steam = { at: now, ...await seal({ games: list, info: owned.map((n) => rows.get(n)).filter(Boolean), news, countedFrom: counted?.from ?? 0 }, code) };
         status.steam = 'ok';
       }
     } catch (e) {
@@ -76,7 +83,7 @@ export async function collect({ env, old, ask = realAsk, now = Date.now(), pages
       console.log(`IGDB: ${e.message}`);
     }
   }
-  return { games, steam, status: { ...status, at: now } };
+  return { games, steam, log, status: { ...status, counting: !!log, at: now } };
 }
 
 /** Yayındaki dosya. Yoksa ya da okunamıyorsa null: anahtarlar varken hepsi yeniden toplanabilir. */
@@ -94,10 +101,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const out = process.argv[2];
   if (!out) throw new Error('Çıktı klasörünü yaz: node collect.js <klasör>');
   const [games, steam, oldNews] = await Promise.all(['games.json', 'steam.json', 'game-news.json'].map(previous));
-  const [next, news] = await Promise.all([collect({ env: process.env, old: { games, steam } }), collectNews({ old: oldNews, ask: realAsk })]);
+  // Günlüğü keep-log.js getirir. Dosya yoksa henüz başlamamıştır; bozuksa burada durulur ve üstüne yazılmaz.
+  const log = await readFile(join(out, 'play-log.json'), 'utf8').then(JSON.parse, (e) => { if (e.code === 'ENOENT') return null; throw e; });
+  const [next, news] = await Promise.all([collect({ env: process.env, old: { games, steam, log } }), collectNews({ old: oldNews, ask: realAsk })]);
   await mkdir(out, { recursive: true });
   await writeFile(join(out, 'games.json'), JSON.stringify(next.games));
   if (next.steam) await writeFile(join(out, 'steam.json'), JSON.stringify(next.steam));
+  if (next.log) await writeFile(join(out, 'play-log.json'), JSON.stringify(next.log));
   await writeFile(join(out, 'connections.json'), JSON.stringify(next.status));
   await writeFile(join(out, 'game-news.json'), JSON.stringify(news));
   console.log(`Oyun kataloğu: ${next.games.steam.length} oyun. Steam: ${next.status.steam}, IGDB: ${next.status.catalog}.`);

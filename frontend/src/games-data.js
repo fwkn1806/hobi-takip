@@ -42,6 +42,7 @@ export async function loadLibrary(code) {
     ...(info.get(id) ?? fromSteam([id, name, '', '', 0, 0, 0])), hours, playedAt: playedAt * 1000, recent,
   })).sort((a, b) => b.playedAt - a.playedAt || b.hours - a.hours);
   library.news = mine.news ?? [];
+  library.countedFrom = mine.countedFrom ?? 0;
   return library;
 }
 export const hoursById = (library) => new Map((library.games ?? []).map((g) => [Number(g.source.slice(6)), g.hours]));
