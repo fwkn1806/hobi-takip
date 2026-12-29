@@ -86,6 +86,11 @@ test('başarımlara yalnızca oyun ilerleyince yeniden bakılır', async () => {
   const g = fake();
   const some = await collectFeats(games, [[8, 2, 4000, 1, 3, []]], opts({ ask: (u) => (u.includes('GetPlayerAchievements') && u.includes('appid=8') ? Promise.reject(new Error('HTTP 500')) : g.ask(u)) }));
   assert.deepEqual([some.state, some.trouble, some.list.map((r) => [r[0], r[3]])], ['ok', ['HTTP 500'], [[7, 2], [8, 1]]]);
+  // Steam'in sürekli 500 verdiği oyunda açılan başarımlar öteki yoldan gelir.
+  const top = { response: { games: [{ appid: 8, total_achievements: 5, achievements: [{ name: 'Kolay', icon: 'k.jpg', player_percent_unlocked: '80' }, { name: 'Zor', icon: 'z.jpg', player_percent_unlocked: '1.5' }] }] } };
+  const lost = Object.assign(new Error('HTTP 500'), { status: 500 });
+  const other = await collectFeats([games[1]], [], opts({ ask: async (u) => { if (u.includes('GetPlayerAchievements')) throw lost; return top; } }));
+  assert.deepEqual([other.trouble, other.list], [[], [[8, 3, 5000, 2, 5, [['Zor', 'z.jpg', 1.5, 0], ['Kolay', 'k.jpg', 80, 0]]]]]);
   const down = await collectFeats(games, old, opts(fake({ GetPlayerAchievements: new Error('HTTP 503') })));
   assert.deepEqual([down.state, down.list], ['ok', old]);
   assert.equal((await collectFeats(games, [], opts(fake({ GetPlayerAchievements: new Error('HTTP 503') })))).state, 'error');

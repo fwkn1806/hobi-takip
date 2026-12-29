@@ -8,6 +8,17 @@ const RAREST = 6;
 const LATEST = 2;
 const ICON = /^[\w-]{1,60}\.(jpg|png)$/i;
 
+const row = (a, at) => [String(a.localized_name ?? a.name ?? '').trim().slice(0, 80), ICON.test(a.icon) ? a.icon : '', Number(a.player_percent_unlocked) || 0, at];
+
+/** Steam bazı oyunlarda başarımları sorunca hep 500 döndürür. Onlarda açtıkların bu yoldan gelir, ne zaman açtığın bilinmez. */
+async function topFeats(appid, steamid, key, ask) {
+  const { response } = await ask(call('IPlayerService/GetTopAchievementsForGames/v1/', { key, steamid, language: 'turkish', max_achievements: 5000, 'appids[0]': appid }));
+  const game = response?.games?.find((g) => g.appid === appid);
+  if (!game?.total_achievements) return null;
+  const rows = (game.achievements ?? []).map((a) => row(a, 0)).filter(([name]) => name);
+  return [rows.length, game.total_achievements, rows.sort((a, b) => a[2] - b[2]).slice(0, RAREST)];
+}
+
 /**
  * Bir oyunun başarımları: [açtığın, toplam, [[ad, simge, oyuncuların yüzde kaçında var, açtığın an (sn)], …]].
  * Liste en nadir altı ve en yeni iki başarımdır. Başarımı olmayan oyunda [0, 0, []].
@@ -19,13 +30,15 @@ export async function featsOf(appid, steamid, key, ask) {
   } catch (e) {
     // Steam, başarımı olmayan oyunda 400 döndürür.
     if (e instanceof Refused && e.status === 400) return [0, 0, []];
+    const other = e.status === 500 && await topFeats(appid, steamid, key, ask).catch(() => null);
+    if (other) return other;
     throw e;
   }
   const opened = new Map(mine.filter((a) => a.achieved).map((a) => [a.apiname, a.unlocktime ?? 0]));
   if (!opened.size) return [0, mine.length, []];
   const { response } = await ask(call('IPlayerService/GetGameAchievements/v1/', { appid, language: 'turkish' }));
   const rows = (response?.achievements ?? []).filter((a) => opened.has(a.internal_name))
-    .map((a) => [String(a.localized_name ?? '').trim().slice(0, 80), ICON.test(a.icon) ? a.icon : '', Number(a.player_percent_unlocked) || 0, opened.get(a.internal_name)])
+    .map((a) => row(a, opened.get(a.internal_name)))
     .filter(([name]) => name);
   const rare = [...rows].sort((a, b) => a[2] - b[2]).slice(0, RAREST);
   const fresh = [...rows].sort((a, b) => b[3] - a[3]).slice(0, LATEST);

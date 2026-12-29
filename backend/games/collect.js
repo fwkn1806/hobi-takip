@@ -63,7 +63,7 @@ export async function collect({ env, old, ask = realAsk, now = Date.now(), pages
           collectFeats(list, before?.feats, { steamid: id, key, ask, now, late: () => Date.now() > start + FEATS_MS }),
           playerOf(id, key, ask),
         ]);
-        console.log(`Başarımlar: ${feats.state}.${feats.trouble.length ? ` Bazı oyunlar okunamadı: ${feats.trouble.join(', ')}.` : ''}`);
+        console.log(`Başarımlar: ${feats.state}, ${feats.list.some((f) => f[3]) ? 'kartlarda görünüyor' : 'gösterilecek bir şey yok'}.${feats.trouble.length ? ` Bazı oyunlar okunamadı: ${feats.trouble.join(', ')}.` : ''}`);
         // Günlük bu kodla açılamıyorsa kod yanlıştır; olduğu gibi kalır.
         const diary = log && await open(log, code);
         const counted = !log || diary ? addPlay(diary, list, now) : null;
