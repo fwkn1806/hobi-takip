@@ -2,7 +2,7 @@ import '@fontsource-variable/sofia-sans';
 import '@fontsource-variable/sofia-sans-extra-condensed';
 import './music.css';
 import { h, showDialog } from './dom.js';
-import { artistKey, buildGalaxy, MAX_PLANETS, monthName, monthOf, topArtists, videoOf, yearsOf } from './music-model.js';
+import { artistKey, bestSongs, buildGalaxy, LOVED, MAX_PLANETS, monthName, monthOf, topArtists, videoOf, yearsOf } from './music-model.js';
 import { scoreField } from './music-score.js';
 import { foldText } from './titles.js';
 
@@ -44,7 +44,9 @@ export function createMusic(actions) {
   const more = h('div', { class: 'm-acts' });
   const say = h('div', { class: 'm-say' }, head, about, more);
   const names = h('ul', {});
-  const best = h('div', { class: 'm-names' }, h('h2', {}, 'En çok eklediklerin'), names);
+  const namesTitle = h('h2', {});
+  const best = h('div', { class: 'm-names' }, namesTitle, names);
+  const scores = h('div', { class: 'm-scores', 'aria-hidden': 'true' });
   const months = h('div', { role: 'group', 'aria-label': 'Aylar' });
   const years = h('select', { 'aria-label': 'Dönem', onchange: () => { period = years.value; refresh({ kind: 'all' }); } });
   const pause = h('button', { type: 'button', onclick: () => { world?.pause(!world.paused); drawPause(); } });
@@ -70,7 +72,7 @@ export function createMusic(actions) {
 
   const el = h('div', { class: 'galaxy' }, place, list,
     h('div', { class: 'm-hud' }, h('nav', { class: 'm-top' }, h('a', { href: '#' }, '← Giriş'), find, add), say, best, rail),
-    tip, panel);
+    scores, tip, panel);
 
   /* ---------- Yazılar ---------- */
   // Sayılar dönemin bütün şarkılarından çıkar; kalabalık galakside hepsinin gezegeni olmayabilir.
@@ -78,8 +80,13 @@ export function createMusic(actions) {
   const byArtist = (key) => galaxy.all.filter((s) => artistKey(s) === key).sort(oldFirst);
   const favourites = () => topArtists(galaxy.all).slice(0, 5);
   const planetsOf = (key) => { const drawn = new Set(galaxy.songs.map((s) => s.song.id)); return byArtist(key).filter((s) => drawn.has(s.id)); };
-  const scene = (v) => (v.kind === 'web' ? { kind: 'web', list: planetsOf(v.artist) } : v);
-  const line = () => (view.kind === 'web' ? byArtist(view.artist) : inRing(galaxy.months.indexOf(monthOf(open.createdAt))));
+  const loved = () => bestSongs(galaxy.all);
+  const scene = (v) => (v.kind === 'web' ? { kind: 'web', list: planetsOf(v.artist) } : v.kind !== 'best' ? v : loved().length ? { kind: 'web', best: true, list: loved() } : { kind: 'all' });
+  /** Önceki ve Sonraki'nin gezdiği şarkılar */
+  const line = () => {
+    const l = view.kind === 'web' ? byArtist(view.artist) : view.kind === 'best' ? loved() : [];
+    return l.some((s) => s.id === open.id) ? l : inRing(galaxy.months.indexOf(monthOf(open.createdAt)));
+  };
   const month = (k, short) => monthName(galaxy.months[k], { short });
 
   function drawPause() {
@@ -89,19 +96,25 @@ export function createMusic(actions) {
 
   function draw() {
     const top = favourites();
-    best.hidden = !(top[0]?.count > 1);
-    names.replaceChildren(...top.map((a) => h('li', {}, h('button', {
+    const gold = view.kind === 'best' ? loved() : [];
+    el.classList.toggle('best', gold.length > 0);
+    scores.replaceChildren(...gold.map((s) => h('b', { 'data-id': s.id }, String(s.rating))));
+    best.hidden = view.kind === 'best' ? gold.length < 2 : !(top[0]?.count > 1);
+    namesTitle.textContent = gold.length ? 'Puan sırası' : 'En çok eklediklerin';
+    names.replaceChildren(...gold.map((s) => h('li', {}, h('button', { type: 'button', onclick: () => pick(s) }, h('span', {}, s.title), h('small', {}, String(s.rating))))));
+    if (!gold.length) names.replaceChildren(...top.map((a) => h('li', {}, h('button', {
       type: 'button', 'aria-pressed': String(view.artist === a.key), onclick: () => go(view.artist === a.key ? { kind: 'all' } : { kind: 'web', artist: a.key }),
     }, h('span', {}, a.name), h('small', {}, fmt.format(a.count))))));
     rail.hidden = !songs.length;
     const span = yearsOf(songs);
     years.hidden = period === 'son' && !(songs.length > galaxy.all.length);
     years.replaceChildren(...[['son', 'Son aylar'], ...span.map((y) => [String(y), String(y)])].map(([v, label]) => h('option', { value: v, selected: v === period }, label)));
-    months.replaceChildren(...[['Hepsi', { kind: 'all' }], ...galaxy.months.map((_, k) => [month(k, true), { kind: 'ring', k }])].map(([label, v]) => h('button', {
+    months.replaceChildren(...[['Hepsi', { kind: 'all' }], ['En sevdiklerim', { kind: 'best' }], ...galaxy.months.map((_, k) => [month(k, true), { kind: 'ring', k }])].map(([label, v]) => h('button', {
       type: 'button', 'aria-pressed': String(v.kind === view.kind && v.k === view.k), onclick: () => go(v),
     }, label)));
     months.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     more.replaceChildren();
+    say.classList.toggle('m-tell', view.kind === 'best' && !gold.length);
     say.classList.toggle('long', view.kind === 'web' && byArtist(view.artist)[0].creator.length > 24);
     if (!songs.length) drawEmpty();
     else if (view.kind === 'all') {
@@ -114,6 +127,12 @@ export function createMusic(actions) {
       head.textContent = month(view.k);
       about.textContent = l.length === 1 ? `Bu ay tek şarkı ekledin: ${l[0].title}.`
         : `${fmt.format(l.length)} şarkı ekledin${first?.count > 1 ? `, en çok ${first.name}` : ''}. İlki ${l[0].title}, sonuncusu ${l.at(-1).title}.${drawn < l.length ? ` En yeni ${fmt.format(drawn)} tanesi görünüyor, hepsi Ara’da.` : ''}`;
+    } else if (view.kind === 'best') {
+      const scope = songs.length > galaxy.all.length ? (period === 'son' ? 'Son aylarda eklediklerin içinde p' : `${period} yılında eklediklerin içinde p`) : 'P';
+      head.textContent = 'En sevdiklerim';
+      about.textContent = !gold.length ? `Henüz ${LOVED} ve üstü puan verdiğin şarkı yok. Bir gezegene basıp puan ver, en yüksek 10 şarkın burada parlasın.`
+        : gold.length === 1 ? `${LOVED} ve üstü puan verdiğin ilk şarkı ${gold[0].title}. Puan verdikçe yanına yenileri gelir.`
+          : `${scope}uanı en yüksek ${gold.length} şarkı. En yükseği ${gold[0].rating} ile ${gold[0].title}.`;
     } else {
       const l = byArtist(view.artist);
       const names = [...new Set(l.map((s) => monthName(monthOf(s.createdAt))))];
@@ -123,7 +142,8 @@ export function createMusic(actions) {
     const bad = music && (!['none', 'ok'].includes(music.status) || music.missing.length > 0);
     if (songs.length && (bad || music?.status === 'none') && view.kind === 'all') more.append(h('button', { type: 'button', class: 'm-link', onclick: actions.connect }, music?.missing.length ? 'Bir çalma listen okunamadı, nedenine bak' : bad ? 'Çalma listen yenilenemedi, nedenine bak' : 'Çalma listeni bağla, şarkılar kendiliğinden gelsin'));
     drawPause();
-    if (flat) rows(list, '', PAGE, view.kind === 'ring' ? inRing(view.k) : view.kind === 'web' ? byArtist(view.artist) : songs);
+    if (flat && gold.length) list.replaceChildren(...gold.map((s) => row(s, list)));
+    else if (flat) rows(list, '', PAGE, view.kind === 'ring' ? inRing(view.k) : view.kind === 'web' ? byArtist(view.artist) : songs);
   }
 
   function drawEmpty() {
@@ -207,6 +227,12 @@ export function createMusic(actions) {
   }
 
   /* ---------- Listeler ---------- */
+  function row(s, into) {
+    const video = videoOf(s);
+    return h('button', { type: 'button', class: 'm-item', onclick: () => { into.closest('dialog')?.close(); pick(s); } },
+      video ? h('img', { src: `https://i.ytimg.com/vi/${video}/mqdefault.jpg`, alt: '', width: 52, height: 52, loading: 'lazy' }) : h('i', {}, s.title.slice(0, 1).toLocaleUpperCase('tr')),
+      h('span', {}, h('b', {}, s.title), h('small', {}, s.creator)), s.rating > 0 && h('em', {}, String(s.rating)));
+  }
   function rows(into, query, limit, from = songs) {
     const q = foldText(query.trim());
     const hit = from.filter((s) => foldText(`${s.creator} ${s.title}`).includes(q)).sort((a, b) => oldFirst(b, a));
@@ -215,10 +241,7 @@ export function createMusic(actions) {
     for (const s of hit.slice(0, limit)) {
       const m = monthOf(s.createdAt);
       if (m !== last) { out.push(h('h3', {}, monthName(m))); last = m; }
-      const video = videoOf(s);
-      out.push(h('button', { type: 'button', class: 'm-item', onclick: () => { into.closest('dialog')?.close(); pick(s); } },
-        video ? h('img', { src: `https://i.ytimg.com/vi/${video}/mqdefault.jpg`, alt: '', width: 52, height: 52, loading: 'lazy' }) : h('i', {}, s.title.slice(0, 1).toLocaleUpperCase('tr')),
-        h('span', {}, h('b', {}, s.title), h('small', {}, s.creator)), s.rating > 0 && h('em', {}, String(s.rating))));
+      out.push(row(s, into));
     }
     if (!hit.length) out.push(h('p', {}, songs.length ? `“${query.trim()}” bulunamadı. Sanatçının ya da şarkının adından bir parça yazmayı dene.` : 'Galaksinde henüz şarkı yok.'));
     if (hit.length > limit) out.push(h('button', { type: 'button', class: 'm-btn', onclick: () => rows(into, query, limit + PAGE, from) }, `${fmt.format(hit.length - limit)} şarkı daha`));
@@ -270,6 +293,13 @@ export function createMusic(actions) {
             if (tip.dataset.id !== song.id) { tip.dataset.id = song.id; tip.firstChild.textContent = song.title; tip.lastChild.textContent = song.creator; }
             const w = tip.offsetWidth;
             tip.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(8, x - w / 2))}px, ${Math.max(8, y - tip.offsetHeight - 10)}px)`;
+          },
+          scores(list) {
+            for (const b of scores.children) {
+              const at = list.find((a) => a.id === b.dataset.id);
+              b.style.opacity = at?.o ?? 0;
+              if (at) b.style.transform = `translate(${at.x}px, ${at.y}px) translateX(-50%)`;
+            }
           },
           landed: (song) => actions.say(`${song.title}, ${monthName(monthOf(song.createdAt))} yörüngesine yerleşti.`),
           tone: (color) => el.style.setProperty('--a', color),

@@ -110,6 +110,10 @@ export const yearsOf = (songs) => [...new Set(songs.map((s) => new Date(s.create
  * Galakside görünecek şarkılar. period 'son' (şarkı eklenen son 12 ay) ya da yıl; must her durumda görünecek şarkı.
  * months[0] en yeni ay, yani en içteki yörüngedir. left, sığmadığı için görünmeyen şarkı sayısıdır.
  */
+/** En sevdiklerim: 7 ve üstü puan alanların en yüksek 10 tanesi, yüksekten düşüğe. */
+export const LOVED = 7;
+export const bestSongs = (songs) => songs.filter((s) => s.rating >= LOVED).sort((a, b) => b.rating - a.rating || newest(a, b)).slice(0, 10);
+
 export function buildGalaxy(songs, { period = 'son', must = null, planets = MAX_PLANETS } = {}) {
   const sorted = songs.filter((s) => period === 'son' || new Date(s.createdAt).getFullYear() === Number(period)).sort(newest);
   const months = [...new Set(sorted.map((s) => monthOf(s.createdAt)))].slice(0, MAX_RINGS);
@@ -121,7 +125,8 @@ export function buildGalaxy(songs, { period = 'son', must = null, planets = MAX_
     let limit = Math.max(...count);
     while (count.reduce((sum, n) => sum + Math.min(n, limit), 0) > planets) limit--;
     const used = {};
-    shown = inside.filter((s) => { const m = monthOf(s.createdAt); used[m] = (used[m] ?? 0) + 1; return used[m] <= limit || s.id === must; });
+    const keep = new Set([must, ...bestSongs(inside).map((s) => s.id)]);
+    shown = inside.filter((s) => { const m = monthOf(s.createdAt); used[m] = (used[m] ?? 0) + 1; return used[m] <= limit || keep.has(s.id); });
   }
   return { months, songs: shown.map((song) => ({ song, ring: months.indexOf(monthOf(song.createdAt)) })), all: inside, left: inside.length - shown.length };
 }

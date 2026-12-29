@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeItem } from '../src/model.js';
-import { buildGalaxy, coverUrl, monthName, playlistIdOf, playlistIdsOf, readScore, songFrom, songId, songItem, topArtists, videoIdOf, videoOf, withPlaylist, yearsOf } from '../src/music-model.js';
+import { bestSongs, buildGalaxy, coverUrl, monthName, playlistIdOf, playlistIdsOf, readScore, songFrom, songId, songItem, topArtists, videoIdOf, videoOf, withPlaylist, yearsOf } from '../src/music-model.js';
 
 test('bağlantıdan şarkı ve liste numarası', () => {
   for (const link of ['https://music.youtube.com/watch?v=dQw4w9WgXcQ&si=abc', 'youtu.be/dQw4w9WgXcQ?t=3', ' https://www.youtube.com/shorts/dQw4w9WgXcQ ', 'https://m.youtube.com/watch?list=PL1&v=dQw4w9WgXcQ']) assert.equal(videoIdOf(link), 'dQw4w9WgXcQ', link);
@@ -79,4 +79,14 @@ test('birden fazla liste bağlantısı ayrılır', () => {
 test('puan nokta ya da virgülle yazılır, 0-10 dışı kabul edilmez', () => {
   assert.deepEqual(['5.7', '7,4', ' 10 ', '7.45', '8.', '', '0'].map(readScore), [5.7, 7.4, 10, 7.5, 8, 0, 0]);
   assert.deepEqual(['11', '10.1', '57', '-3', 'iyi', '7.4.1'].map(readScore), Array(6).fill(null));
+});
+
+test('en sevdiklerim 7 ve üstünden en yüksek 10 şarkıdır, kalabalıkta kırpılmaz', () => {
+  const at = Date.UTC(2026, 10, 1);
+  const songs = Array.from({ length: 40 }, (_, i) => ({ id: `s${i}`, type: 'muzik', title: `Şarkı ${i}`, creator: '', cover: '', rating: i < 14 ? 9.9 - i / 5 : i === 20 ? 6.9 : 0, createdAt: at + i * 6e4 }));
+  assert.deepEqual(bestSongs(songs).map((s) => s.id), songs.slice(0, 10).map((s) => s.id));
+  assert.deepEqual(bestSongs(songs.slice(14)), []);
+  assert.deepEqual(bestSongs([{ ...songs[0], rating: 8, createdAt: 1 }, { ...songs[1], rating: 8, createdAt: 2 }]).map((s) => s.id), ['s1', 's0'], 'eşit puanda yeni eklenen önde');
+  const { songs: drawn } = buildGalaxy(songs, { planets: 12 });
+  for (const s of bestSongs(songs)) assert(drawn.some((d) => d.song.id === s.id), s.id);
 });

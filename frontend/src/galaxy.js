@@ -9,6 +9,7 @@ const INNER = 5.3; // En içteki yörünge
 const GAP = 2.55; // Yörüngeler arası, altı aya kadar
 const WHITE = new THREE.Color(1, 1, 1);
 const FAN = 12; // Takımyıldızda en çok gezegen
+const GOLD = ['#ffc04d', '#d8542f']; // En sevdiklerimin rengi
 const LINE = 64;
 const TAIL = 150;
 
@@ -131,7 +132,7 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
 
   function createItem(song) {
     const bob = Math.random() * TAU;
-    const it = { song, ring: 0, angle: 0, to: 0, rad: 0, side: 0, sideTo: 0, fit: 1, fitTo: 1, bob, dim: 1, glow: 0, size: 1, lift: 0, web: 0, show: 0, spin: 0, s: 1, sharp: '', at: new THREE.Vector3() };
+    const it = { song, ring: 0, angle: 0, to: 0, rad: 0, side: 0, sideTo: 0, fit: 1, fitTo: 1, bob, dim: 1, glow: 0, size: 1, lift: 0, web: 0, spot: new THREE.Vector3(), spotTo: new THREE.Vector3(), big: 1, bigTo: 1, show: 0, spin: 0, s: 1, sharp: '', at: new THREE.Vector3() };
     it.face = new THREE.Mesh(facePlane, paint(SHADER.planet, {
       map: { value: null }, dim: { value: 1 }, glow: { value: 0 }, halo: { value: 1 }, own: { value: new THREE.Color(1, 1, 1) }, show: { value: 0 }, turn: { value: 0 },
       sunDir: { value: new THREE.Vector3(0, 0, 1) }, ringed: { value: 0 }, lean: { value: 0.28 + Math.sin(bob * 3) * 0.22 },
@@ -246,6 +247,7 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
   const tail = dots(TAIL, 2.6);
   let web = [];
   let webOn = 0;
+  let scored = false;
 
   /* ---------- Öne çıkan kapak ve içinden kayan plak (kameraya bağlı) ---------- */
   const hero = new THREE.Group();
@@ -292,7 +294,7 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
   let mode = { kind: 'all' };
   let quality = 2;
   let asleep = false;
-  const fan = { yaw: 0, z: 6, gap: 5, y: 3, zig: 0.7, size: 1.7 };
+  const eye = new THREE.PerspectiveCamera(); // Takımyıldız dizilirken bakışın varacağı yer
   const tilt = new THREE.Vector2();
   const v0 = new THREE.Vector3();
   const v1 = new THREE.Vector3();
@@ -311,6 +313,14 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
     if (mode.kind === 'web') spread();
   }
 
+  function look(who, yaw, pitch, dist, x, y) {
+    const view = 2 * dist * Math.tan((camera.fov * Math.PI) / 360);
+    who.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
+    who.lookAt(0, 0, 0);
+    who.translateX(x * view * camera.aspect);
+    who.translateY(y * view);
+    who.updateMatrixWorld();
+  }
   /** Yazıların kapladığı yere göre galaksiyi kaydırır. */
   function frame() {
     const tall = H >= W;
@@ -318,20 +328,69 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
     const wide = tall ? clamp((0.92 * H) / W, 1, 2.1) : 1;
     const reach = clamp((orbit(Math.max(count, 3) - 1) + 5) / 23, 0.68, 1.18);
     aim.dist = (kind === 'ring' ? 17.5 : kind === 'web' ? 21 : 27 * reach) * (tall ? 0.72 + 0.28 * wide : 1);
-    aim.pitch = kind === 'ring' ? 0.3 : kind === 'web' ? 0.36 : 0.44;
+    aim.pitch = mode.best && tall ? 0.72 : kind === 'ring' ? 0.3 : kind === 'web' ? 0.36 : 0.44;
     aim.x = tall || pick ? 0 : kind === 'all' ? -0.055 : -0.04;
-    aim.y = tall ? (kind === 'web' ? -0.1 : -0.17) : kind === 'web' ? 0.015 : kind === 'ring' ? -0.095 : -0.05;
+    aim.y = mode.best ? (tall ? -0.335 : 0.1) : tall ? (kind === 'web' ? -0.1 : -0.17) : kind === 'web' ? 0.015 : kind === 'ring' ? -0.095 : -0.05;
     if (pick) { aim.dist *= 1.12; aim.x = tall ? 0 : 0.16; }
   }
-  /** Sanatçının şarkıları önde yan yana dizilir. */
+  const seat = (it, size) => { it.bigTo = size; if (it.web < 0.01) { it.spot.copy(it.spotTo); it.big = size; } };
+  /** Takımyıldızın gezegenleri öne dizilir. */
   function spread() {
+    if (mode.best) { crown(); return; }
+    // Sanatçının şarkıları yan yana, eskiden yeniye.
     const tall = H >= W;
-    const n = Math.max(1, web.length);
-    fan.yaw = cam.yaw;
-    fan.gap = tall ? Math.min(2.6, 4.3 / Math.max(1, n - 1)) : Math.min(4.6, 13 / n);
-    fan.size = Math.min(tall ? 1.12 : 1.6, (fan.gap * (tall ? 1.25 : 0.74)) / SIZE);
-    fan.zig = tall ? 1.1 : 0.55;
-    fan.y = tall ? 2.2 : 2.9;
+    const n = web.length;
+    const gap = tall ? Math.min(2.6, 4.3 / Math.max(1, n - 1)) : Math.min(4.6, 13 / Math.max(1, n));
+    const size = Math.min(tall ? 1.12 : 1.6, (gap * (tall ? 1.25 : 0.74)) / SIZE);
+    const cos = Math.cos(cam.yaw);
+    const sin = Math.sin(cam.yaw);
+    web.forEach((it, i) => {
+      const x = (i - (n - 1) / 2) * gap;
+      it.spotTo.set(cos * x + sin * 6, (tall ? 2.2 : 2.9) + (i % 2 ? -1 : 1) * (tall ? 1.1 : 0.55), -sin * x + cos * 6);
+      seat(it, size);
+    });
+  }
+  /** En sevdiklerim: birinci ortada en büyük. Geniş ekranda ötekiler iki yana, dik ekranda altına sıralanır. */
+  function crown() {
+    const list = mode.list.map(find).filter(Boolean);
+    const n = list.length;
+    const spots = [];
+    if (H >= W) {
+      // 1, 2, 3, 4 kişilik basamaklar; çizgiler kesişmesin diye sıra yılan gibi döner.
+      const steps = [];
+      for (let i = 0, row = 1; i < n; i += row, row++) steps.push(list.slice(i, i + row));
+      const tallest = H * 0.52;
+      const need = steps.reduce((sum, _, k) => sum + [0.31, 0.235, 0.2, 0.18][k] * W + 34, 0);
+      const fit = Math.min(1, tallest / need);
+      let y = H * 0.1 + (tallest - need * fit) / 2;
+      steps.forEach((row, k) => {
+        const d = [0.31, 0.235, 0.2, 0.18][k] * W * fit;
+        const gap = Math.min(d * 1.75, (W * 0.9) / row.length);
+        row.forEach((it, i) => spots.push([it, W / 2 + (k === 2 ? -1 : 1) * (i - (row.length - 1) / 2) * gap, y + d / 2 + (k && i % 2 ? 0.1 : -0.04) * d, d]));
+        y += d + 34 * fit;
+      });
+      web = list;
+    } else {
+      const gap = Math.min((W * 0.9) / Math.max(n, 1), H * 0.27);
+      const most = Math.min(H * 0.18, gap * 1.22);
+      const zig = Math.max(most * 0.26, 0.5 * Math.sqrt(Math.max(0, (most + H * 0.03) ** 2 - gap * gap)));
+      // Sıra ortadan iki yana açılır: 4 2 1 3 5. Takımyıldızın çizgisi soldan sağa gider.
+      web = [];
+      list.forEach((it, i) => { if (i % 2) web.unshift(it); else web.push(it); });
+      const mid = web.indexOf(list[0]);
+      web.forEach((it, i) => {
+        const far = Math.abs(i - mid);
+        spots.push([it, W / 2 + (i - (n - 1) / 2) * gap, H * 0.33 + (far % 2 ? 1 : -1) * zig + (far ? far * H * 0.008 : -0.12 * most), far ? most * (1.03 - far * 0.05) : Math.min(H * 0.25, gap * 1.5)]);
+      });
+    }
+    // Ekrandaki yerler, bakışın varacağı noktaya göre uzaya çevrilir.
+    look(eye, cam.yaw, aim.pitch, aim.dist, aim.x, aim.y);
+    const z = aim.dist - 6.5;
+    const unit = (2 * z * Math.tan((camera.fov * Math.PI) / 360)) / H;
+    for (const [it, x, y, d] of spots) {
+      eye.localToWorld(it.spotTo.set((x - W / 2) * unit, (H / 2 - y) * unit, -z));
+      seat(it, (d * unit) / SIZE);
+    }
   }
   function heroSpot() {
     const tall = H >= W;
@@ -419,19 +478,14 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
     U.tint.value.lerp(want.tint, 1 - Math.exp(-soft * dt));
     U.tint2.value.lerp(want.tint2, 1 - Math.exp(-soft * dt));
     U.focus.value = damp(U.focus.value, pick ? 1 : 0, soft, dt);
-    U.energy.value = damp(U.energy.value, pick ? 0.62 : mode.kind === 'web' ? 0.7 : 1, soft, dt);
+    U.energy.value = damp(U.energy.value, pick ? 0.62 : mode.best ? 0.5 : mode.kind === 'web' ? 0.7 : 1, soft, dt);
     bandWidth.value = damp(bandWidth.value, gap / GAP, soft, dt);
     for (let k = 0; k < RINGS; k++) { radius[k] = damp(radius[k], radiusTo[k], soft, dt); ringOn[k] = damp(ringOn[k], ringTo[k], soft, dt); }
 
     const yaw = cam.yaw - away * 2.1;
     const pitch = cam.pitch + away * 0.55;
     const dist = cam.dist * (1 + away * 3.4);
-    const view = 2 * dist * Math.tan((camera.fov * Math.PI) / 360);
-    camera.position.set(Math.sin(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist, Math.cos(yaw) * Math.cos(pitch) * dist);
-    camera.lookAt(0, 0, 0);
-    camera.translateX(cam.x * view * camera.aspect);
-    camera.translateY(cam.y * view);
-    camera.updateMatrixWorld();
+    look(camera, yaw, pitch, dist, cam.x, cam.y);
     sky.position.copy(camera.position);
     stars.position.copy(camera.position);
     sun.quaternion.copy(camera.quaternion);
@@ -445,10 +499,11 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
       const mine = mode.kind === 'ring' && mode.k === k;
       m.rotation.y = yaw + (mine ? 0 : W > H ? 0.3 : 0);
       m.scale.setScalar((radius[k] + 0.98 * bandWidth.value) / r);
-      m.material.uniforms.o.value = damp(m.material.uniforms.o.value, pick || mine ? 0 : mode.kind === 'all' ? 0.82 : 0.16, 5, dt) * (start < 1 ? boom : 1);
+      m.material.uniforms.o.value = damp(m.material.uniforms.o.value, pick || mine || mode.best ? 0 : mode.kind === 'all' ? 0.82 : 0.16, 5, dt) * (start < 1 ? boom : 1);
     }
     drawWeb(dt);
     drawHero(dt);
+    drawScores();
     if (hover) { v0.copy(hover.at).setY(hover.at.y + hover.s * 0.56).project(camera); on.hover(hover.song, ((v0.x + 1) / 2) * W, ((1 - v0.y) / 2) * H); } else on.hover(null);
     renderer.render(scene, camera);
   }
@@ -466,22 +521,23 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
     it.fit = damp(it.fit, it.fitTo, soft, dt);
     it.halo = damp(it.halo, mode.kind === 'web' && inWeb ? 1 : it.haloTo, soft, dt);
     it.dim = damp(it.dim, pick ? (inWeb && !chosen ? 0.8 : 0.1) : lit ? 1 : 0.1, 5, dt);
-    it.glow = damp(it.glow, hover === it ? 1 : inWeb && !pick ? 0.55 : 0, 9, dt);
+    it.glow = damp(it.glow, hover === it ? 1 : inWeb && !pick ? (mode.best ? 0.85 : 0.55) : 0, 9, dt);
     it.lift = damp(it.lift, hover === it ? 0.22 : 0, 4, dt);
     it.web = damp(it.web, mode.kind === 'web' && inWeb && !pick ? 1 : 0, calm ? 60 : 3, dt);
     it.size = damp(it.size, hover === it ? 1.14 : mode.kind === 'ring' && !lit ? 0.8 : mode.kind === 'web' && !inWeb ? 0.5 : 1, 7, dt);
-    it.show = chosen ? 0 : damp(it.show, 1, 6, dt);
+    // Takımyıldızın önüne düşen sönük gezegenler çekilir.
+    const front = mode.kind === 'web' && !inWeb && it.at.distanceTo(camera.position) < aim.dist - 2;
+    it.show = chosen ? 0 : damp(it.show, front ? 0 : 1, 6, dt);
 
     const a = it.angle + spin * (INNER / it.rad) ** 0.5 + (1 - grow) * 1.6;
     const r = (it.rad + it.side) * grow;
-    const s = SIZE * (it.fit + (fan.size - it.fit) * it.web) * it.size * (0.25 + 0.75 * grow);
+    const s = SIZE * (it.fit + (it.big - it.fit) * it.web) * it.size * (0.25 + 0.75 * grow);
     const room = Math.min(1, s / SIZE);
     it.at.set(Math.cos(a) * r, 0.3 * room + s / 2 + it.lift + Math.sin(U.time.value * 0.7 + it.bob) * 0.07 + (i % 2) * 0.16 * room, -Math.sin(a) * r);
-    if (it.web > 0.001 && inWeb) {
-      const n = web.indexOf(it);
-      const x = (n - (web.length - 1) / 2) * fan.gap;
-      const y = fan.y + (n % 2 ? -1 : 1) * fan.zig + Math.sin(U.time.value * 0.6 + it.bob) * 0.1;
-      it.at.lerp(v0.set(Math.cos(fan.yaw) * x + Math.sin(fan.yaw) * fan.z, y, -Math.sin(fan.yaw) * x + Math.cos(fan.yaw) * fan.z), it.web);
+    if (it.web > 0.001) {
+      it.spot.lerp(it.spotTo, 1 - Math.exp(-soft * dt));
+      it.big = damp(it.big, it.bigTo, soft, dt);
+      it.at.lerp(v0.copy(it.spot).setY(it.spot.y + Math.sin(U.time.value * 0.6 + it.bob) * 0.1), it.web);
     }
     if (comet?.it === it) flyComet(it, dt);
     it.s = s;
@@ -499,7 +555,7 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
     f.turn.value = it.spin;
     it.pool.position.set(it.at.x, 0.015, it.at.z);
     it.pool.scale.setScalar(s * 3.4);
-    it.pool.material.uniforms.o.value = (0.34 * room * it.halo + it.glow * 0.4) * it.dim * it.show * grow * (comet?.it === it ? 0 : 1);
+    it.pool.material.uniforms.o.value = (0.34 * room * it.halo + it.glow * 0.4) * it.dim * it.show * grow * (1 - it.web) * (comet?.it === it ? 0 : 1);
   }
 
   function drawWeb(dt) {
@@ -524,6 +580,17 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
     }
     p.needsUpdate = o.needsUpdate = true;
     line.material.uniforms.col.value.copy(U.tint.value).lerp(WHITE, 0.45);
+  }
+
+  /** En sevdiklerimin altındaki puanların ekrandaki yeri. */
+  function drawScores() {
+    const open = mode.best && !pick;
+    if (!open && !scored) return;
+    scored = open;
+    on.scores(open ? web.map((it) => {
+      v1.set(0, -0.54 * it.s, 0).applyQuaternion(camera.quaternion).add(it.at).project(camera);
+      return { id: it.song.id, x: ((v1.x + 1) / 2) * W, y: ((1 - v1.y) / 2) * H, o: it.ready ? clamp((it.web - 0.75) / 0.2, 0, 1) : 0 };
+    }) : []);
   }
 
   function drawHero(dt) {
@@ -581,7 +648,7 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
   function retone() {
     const pool = pick ? [pick] : mode.kind === 'ring' ? items.filter((i) => i.ring === mode.k) : mode.kind === 'web' ? web : [];
     const best = pool.filter((i) => i.colors).reduce((a, b) => (a && a.vivid >= b.vivid ? a : b), null);
-    const [a, b] = best?.colors ?? base;
+    const [a, b] = mode.best && !pick ? GOLD : best?.colors ?? base;
     want.tint = color(a);
     want.tint2 = color(b);
     on.tone(a);
@@ -649,18 +716,18 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
       }
       if (held) { const go = () => { held = false; }; Promise.all(first).then(go); setTimeout(go, 1500); }
     },
-    /** view: { kind: 'all' } | { kind: 'ring', k } | { kind: 'web', list } */
+    /** view: { kind: 'all' } | { kind: 'ring', k } | { kind: 'web', list, best }. best: liste yüksek puandan düşüğe gelir ve altın renkli çizilir. */
     show(view) {
       mode = view;
       web = view.kind === 'web' ? view.list.slice(-FAN).map(find).filter(Boolean) : pick ? web : [];
       zoom = 1;
       lean = 0;
+      frame();
       if (view.kind === 'web') spread();
       rings();
       arrange();
       sharpen();
       retone();
-      frame();
     },
     open(song) {
       const it = find(song);
@@ -679,9 +746,10 @@ export function createGalaxy(canvas, { base, calm, cover, on }) {
       if (!pick) return;
       pick = null;
       flightTo = 0;
-      if (mode.kind !== 'web') web = [];
       retone();
       frame();
+      // Şarkı açıkken bakış yana kayar; takımyıldız asıl bakışa göre yeniden dizilir.
+      if (mode.kind === 'web') spread(); else web = [];
     },
     turn(d) { cam.speed = d * 1.5; },
     get paused() { return paused; },
