@@ -3,7 +3,7 @@ import '@fontsource-variable/sofia-sans-extra-condensed';
 import './music.css';
 import { h, showDialog } from './dom.js';
 import { normalizeItem, today } from './model.js';
-import { scoreField } from './music-score.js';
+import { scoreField } from './score-field.js';
 import { coverUrl, dayOf, playlistIdOf, songId, videoIdOf, videoOf } from './music-model.js';
 import { askSong } from './music-data.js';
 

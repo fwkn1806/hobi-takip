@@ -11,7 +11,8 @@ test('geçersiz kayıtlar reddedilir', () => {
 test('form verisi doğru türlere çevrilir', () => {
   const i = normalizeItem({ type: 'kitap', title: ' Tutunamayanlar ', status: 'done', rating: '5', progress: '', total: '724', finishedAt: '2026-03-01' });
   assert.equal(i.title, 'Tutunamayanlar');
-  assert.equal(i.rating, 5);
+  assert.equal(i.rating, 10, 'eski 5 üzerinden puan 10 üzerine çevrilir');
+  assert.deepEqual(normalizeItem(i), i, 'ikinci kez çevrilmez');
   assert.equal(i.progress, null);
   assert.equal(i.total, 724);
   assert.equal(i.finishedAt, '2026-03-01');
@@ -69,4 +70,18 @@ test('şarkının küsuratlı puanı kuralların kabul ettiği alanda saklanır'
   assert.equal(fromDoc({ ...data, rating: 4, progress: null }, id).rating, 8);
   const game = normalizeItem({ id: 'b', type: 'oyun', title: 'B', rating: 4, progress: 12.5, createdAt: 1 });
   assert.deepEqual(fromDoc(toDoc(game), 'b'), game);
+});
+
+test('manganın ayrıntılı puanları kuralların kabul ettiği biçimde saklanır ve aynen geri gelir', () => {
+  const manga = normalizeItem({ id: 'm', type: 'kitap', title: 'Nano Machine', rating: 8.7, scores: [9, 9.5, 0, '8.4', 11], tags: ['Murim', 'Action'], createdAt: 1 });
+  assert.deepEqual([manga.rating, manga.scores], [8.7, [9, 9.5, 0, 8.4, 0]]);
+  const doc = toDoc(manga);
+  assert.deepEqual([doc.rating, 'scores' in doc, doc.tags], [4, false, ['Murim', 'Action', 'puan:8.7;9;9.5;0;8.4;0']]);
+  assert.deepEqual(fromDoc(doc, 'm'), manga);
+  // Hiç puan yoksa etiketlere bir şey eklenmez, etiketler doluysa sınır aşılmaz.
+  assert.deepEqual(toDoc({ ...manga, rating: 0, scores: [0, 0, 0, 0, 0] }).tags, manga.tags);
+  assert.equal(toDoc({ ...manga, tags: Array.from({ length: 20 }, (_, i) => `t${i}`) }).tags.length, 20);
+  // Eski kayıt ve etiketsiz saklanan kayıt 5 üzerindendir.
+  const { tags, ...old } = doc;
+  assert.deepEqual([fromDoc(old, 'm').rating, fromDoc({ ...doc, rating: 5, tags: ['Murim'] }, 'm').rating], [8, 10]);
 });

@@ -70,7 +70,7 @@ body.is-home { background: #22355f; }
 .cosmos { width: calc(var(--o) * 1.42); aspect-ratio: 1 / .84; flex: none; }
 .cosmos::after { content: none; }
 .plane { position: absolute; left: 50%; top: 50%; transform: rotate(-9deg) scaleY(.5); transition: transform .28s var(--ease-out); }
-.path { position: absolute; left: calc(var(--r) * -1); top: calc(var(--r) * -1); width: calc(var(--r) * 2); aspect-ratio: 1; border-radius: 50%; border: .4cqw solid #ffffff38; }
+.lane { position: absolute; left: calc(var(--r) * -1); top: calc(var(--r) * -1); width: calc(var(--r) * 2); aspect-ratio: 1; border-radius: 50%; border: .4cqw solid #ffffff38; }
 .orbit { position: absolute; left: 0; top: 0; rotate: var(--at); animation: orbit var(--turn) linear infinite; }
 .upright { position: absolute; left: 0; top: 0; translate: var(--r); rotate: calc(var(--at) * -1); animation: orbit var(--turn) linear infinite reverse; }
 .world, .sun { position: absolute; width: var(--s); aspect-ratio: 1; left: calc(var(--s) / -2); top: calc(var(--s) / -2); transform: scaleY(2) rotate(9deg); }

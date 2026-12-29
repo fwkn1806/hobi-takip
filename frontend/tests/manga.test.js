@@ -42,3 +42,9 @@ test('aynı gün iki sitede çıkan bölüm tek satır olur, insan çevirisi ön
   const events = [e(1, 'W', 9, { ai: true }), e(1, 'O', 9), e(2, 'O', 5), e(2, 'W', 6, { ai: true }), e(1, 'O', 8, { at: at - 864e5 })];
   assert.deepEqual(oneRowPerSeries(events).map((x) => [x.id, x.site, x.chapter]), [[1, 'O', 9], [2, 'W', 6], [1, 'O', 8]]);
 });
+
+test('manganın genel puanı verilen ayrıntıların ortalamasıdır', async () => {
+  const { averageOf, wordFor } = await import('../src/manga-score.js');
+  assert.deepEqual([averageOf([9, 8.5, 0, 0, 0]), averageOf([0, 0, 0, 0, 0]), averageOf([10, 9, 9, 8, 7.3])], [8.8, 0, 8.7]);
+  assert.deepEqual([0, 2.9, 3, 6.9, 7, 9].map(wordFor), ['Puan vermedin', 'Vakit kaybı', 'İdare eder', 'Güzel', 'Çok iyi', 'Efsane']);
+});

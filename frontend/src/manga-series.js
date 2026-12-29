@@ -52,7 +52,7 @@ export function openSeries(series, nav) {
     const mine = findMine(nav.items(), s);
     if (mine) {
       return h('div', { class: 'series-actions' },
-        h('p', {}, 'Listende: ', h('strong', {}, STATUS[mine.status]), mine.progress ? `, ${fmt.format(mine.progress)}. bölüm` : ''),
+        h('p', {}, 'Listende: ', h('strong', {}, STATUS[mine.status]), mine.progress ? `, ${fmt.format(mine.progress)}. bölüm` : '', mine.rating ? `, puanın ${mine.rating}` : ''),
         h('button', { type: 'button', class: 'seal-btn', onclick: () => { dialog.close(); nav.actions.edit(mine); } }, 'Düzenle'),
         !mine.source && h('button', { type: 'button', class: 'line-btn', onclick: () => {
           nav.actions.enrich(mine, s);

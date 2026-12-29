@@ -127,7 +127,7 @@ function card(item) {
       pct !== null && h('span', { class: 'cover-progress' }, h('i', { style: `width:${pct}%` }))),
     h('span', { class: 'meta' },
       h('span', {}, detail),
-      item.rating > 0 && h('span', { class: 'stars', role: 'img', 'aria-label': `${bestOf(item.type)} üzerinden ${item.rating}` }, `★ ${item.rating}${item.type === 'muzik' ? ' / 10' : ''}`))));
+      item.rating > 0 && h('span', { class: 'stars', role: 'img', 'aria-label': `${bestOf(item.type)} üzerinden ${item.rating}` }, `★ ${item.rating}${bestOf(item.type) === 10 ? ' / 10' : ''}`))));
 }
 
 function shelfView() {
@@ -207,7 +207,7 @@ function statsView() {
       tile(fmt.format(s.counts.muzik), 'Eklenen şarkı'),
       tile(fmt.format(s.chapters), 'Okunan bölüm'),
       tile(fmt.format(s.hours), 'Biten oyunlarda saat'),
-      tile(s.avgRating === null ? '–' : fmt.format(s.avgRating), 'Ortalama puan (5 üzerinden)')),
+      tile(s.avgRating === null ? '–' : s.avgRating.toFixed(1).replace('.0', ''), 'Ortalama puan (10 üzerinden)')),
     s.total > 0 && s.timeline.length > 0 && h('section', { class: 'panel' },
       h('h2', {}, state.period === 'all' ? 'Yıllara göre bitenler' : `${state.period} yılında aylara göre bitenler`),
       timelineChart(s.timeline, width, FINISHED, 'Zamana göre biten kayıtlar'),
@@ -307,7 +307,7 @@ const mangaActions = {
   },
   finish(item) {
     const next = change(item, { status: 'done', finishedAt: today(), updatedAt: Date.now() });
-    toast(`“${item.title}” bitti, bitirdiklerine kaldırıldı.`, { label: 'Puan ver', run: () => openForm(next) });
+    toast(`“${item.title}” bitti, bitirdiklerine kaldırıldı.`, { label: 'Puan ver', run: () => openMangaForm(next, ownForm, '', { rate: true }) });
   },
 };
 

@@ -44,11 +44,11 @@ async function createCloudStore() {
     localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }),
   });
   const col = () => fs.collection(db, 'users', a.currentUser.uid, 'items');
-  async function write(items) {
+  async function write(items, shape = toDoc) {
     // Firestore'da tek seferde en fazla 500 yazma yapılabilir.
     for (let n = 0; n < items.length; n += 400) {
       const batch = fs.writeBatch(db);
-      for (const item of items.slice(n, n + 400)) batch.set(fs.doc(col(), item.id), toDoc(item));
+      for (const item of items.slice(n, n + 400)) batch.set(fs.doc(col(), item.id), shape(item));
       await batch.commit();
     }
   }
@@ -76,7 +76,10 @@ async function createCloudStore() {
       } catch (e) {
         if (e.code !== 'permission-denied') throw e;
         // Konsoldaki kurallar eskiyse yeni alanları tanımaz; kayıt onlarsız saklanır.
-        await write(items.map(({ updatedAt, source, kind, cover, tags, ...old }) => old));
+        await write(items, (item) => {
+          const { updatedAt, source, kind, cover, tags, ...old } = toDoc(item);
+          return old;
+        });
         return 'trimmed';
       }
     },

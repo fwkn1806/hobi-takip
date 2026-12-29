@@ -1,4 +1,5 @@
 import { dayOf } from './music-model.js';
+import { bestOf } from './model.js';
 
 /** Biten kayıtların sayıldığı hobiler. Şarkı bitmez, eklenir; o yüzden müzik ayrı sayılır. */
 export const FINISHED = ['kitap', 'oyun'];
@@ -43,7 +44,7 @@ export function computeStats(items, period = 'all') {
     counts[i.type]++;
     if (i.type === 'kitap') chapters += i.total ?? i.progress ?? 0;
     if (i.type === 'oyun') hours += i.progress ?? 0;
-    if (i.rating) ratings.push(i.rating);
+    if (i.rating) ratings.push((i.rating / bestOf(i.type)) * 10);
     if (i.genre) {
       const key = i.genre.toLocaleLowerCase('tr');
       const g = genres.get(key) ?? { name: i.genre, count: 0 };

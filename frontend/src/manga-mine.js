@@ -4,7 +4,7 @@ import { createCoverFill } from './cover-fill.js';
 import { byRecent } from './manga-stats.js';
 import { lastChapter, SLACK } from './latest.js';
 import { tagName } from './manga-tags.js';
-import { KINDS } from './model.js';
+import { ASPECTS, KINDS } from './model.js';
 import { foldText } from './titles.js';
 import { turkishFor, turkishHuman, turkishOf, turkishShort } from './turkish.js';
 import { handscrollArt, hash, scrollArt } from './ink.js';
@@ -41,8 +41,16 @@ function coverImage({ id, cover }, wide) {
 /** "Manhwa, Yazar Adı" */
 const about = (item) => [KINDS[item.kind], item.creator].filter(Boolean).join(', ');
 
+/** Kırmızı mühürdeki puan. Liste bir ayrıntıya göre sıralıysa o ayrıntının puanı görünür. */
+const scoreOf = (item, aspect) => (aspect === null ? item.rating : item.scores[aspect]);
+const details = (item) => ASPECTS.map((name, i) => item.scores[i] && `${name} ${item.scores[i]}`).filter(Boolean).join(', ');
+function seal(item, aspect) {
+  const score = scoreOf(item, aspect);
+  return score > 0 && h('span', { class: 'score-seal', title: details(item) || null }, h('b', {}, String(score)), h('small', {}, aspect === null ? 'Puanım' : ASPECTS[aspect]));
+}
+
 /** Okunan seri: ilki geniş el parşömeni, diğerleri asma parşömen. Kapağı varsa resmin yerini alır. */
-function scroll(item, wide, actions) {
+function scroll(item, wide, actions, aspect) {
   const { progress, total } = item;
   const read = progress ?? 0;
   const last = lastChapter(item);
@@ -61,7 +69,7 @@ function scroll(item, wide, actions) {
       h('div', { class: 'words' },
         h('h3', {}, item.title),
         about(item) && h('p', { class: 'by' }, about(item)),
-        h('p', { class: `chapter${actions.bumped === item.id ? ' bump' : ''}` }, 'Bölüm ', h('strong', { class: chapter.length > 3 ? 'tight' : null }, chapter)),
+        h('p', { class: `chapter${actions.bumped === item.id ? ' bump' : ''}` }, 'Bölüm ', h('strong', { class: chapter.length > 3 ? 'tight' : null }, chapter), seal(item, aspect)),
         end ? h('div', { class: 'path', role: 'img', 'aria-label': `Son bölüm ${fmt.format(end)}` }, h('div', {}, h('i', { style: `width:${Math.min(100, (read / end) * 100)}%` })), read < end && fmt.format(end)) : null,
         h('p', { class: `left-info state${wrong ? ' alarm' : ''}` }, wrong ? `Bu serinin son bölümü ${fmt.format(last)}`
           : finished ? 'Son bölüme geldin' : caughtUp ? 'Son çıkan bölümdesin, yenisi bekleniyor'
@@ -73,13 +81,13 @@ function scroll(item, wide, actions) {
             ? h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), onclick: () => actions.fix(item, last) }, `${fmt.format(last)}. bölüm yap`)
             : finished
             ? h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), onclick: () => actions.finish(item) }, 'Bitirdim')
-            : !caughtUp && h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), 'aria-label': `${item.title}: bir bölüm okudum`, onclick: () => actions.step(item, 1) }, '+1 bölüm'),
-          h('button', { type: 'button', class: 'quiet', 'data-key': key('minus'), disabled: !progress, 'aria-label': `${item.title}: bir bölüm geri al`, onclick: () => actions.step(item, -1) }, '−1'),
+            : !caughtUp && h('button', { type: 'button', class: 'seal-btn', 'data-key': key('plus'), 'aria-label': `+1 bölüm, ${item.title}`, onclick: () => actions.step(item, 1) }, '+1 bölüm'),
+          h('button', { type: 'button', class: 'quiet', 'data-key': key('minus'), disabled: !progress, 'aria-label': `−1 bölüm, ${item.title}`, onclick: () => actions.step(item, -1) }, '−1'),
           h('button', { type: 'button', class: 'quiet', 'data-key': key('edit'), 'aria-label': `${item.title}: düzenle`, onclick: () => actions.edit(item) }, 'Düzenle')))));
 }
 
 /** Liste satırı: sıradaki seri dikişli kitap, yarım bırakılan seri sarılı parşömen olarak durur. */
-function row(item, actions) {
+function row(item, actions, aspect) {
   const dropped = item.status === 'dropped';
   const turkish = turkishOf(item);
   const info = (dropped
@@ -90,26 +98,28 @@ function row(item, actions) {
       : h('span', { class: `${dropped ? 'rolled' : 'booklet'} cloth-${hash(item.title) % 6}`, 'aria-hidden': 'true' }, !dropped && h('span', {}, item.title)),
     h('button', { type: 'button', class: 'next-name', 'data-key': `edit-${item.id}`, onclick: () => actions.edit(item) },
       h('strong', {}, item.title), info && h('span', {}, info), turkish && h('span', { class: 'tr' }, turkishShort(turkish), turkish.ai && ', yapay zekâ çevirisi')),
+    dropped && scoreOf(item, aspect) > 0 && h('span', { class: 'stamp', title: 'Puanın' }, String(scoreOf(item, aspect))),
     h('button', { type: 'button', class: 'line-btn', 'data-key': `start-${item.id}`, 'aria-label': `${item.title}: ${dropped ? 'okumaya devam et' : 'okumaya başla'}`, onclick: () => actions.start(item) }, dropped ? 'Devam et' : 'Başla'));
 }
 
 /** Kütüphanedeki kutulu cilt; kalınlığı serinin uzunluğunu gösterir. */
-function volume(item, actions) {
+function volume(item, actions, aspect) {
   const seed = hash(item.title);
   const chapters = item.total ?? item.progress ?? 0;
   // Uzun adlar sırttaki etikete iki ya da üç satırda sığar.
   const lines = Math.min(3, Math.ceil(item.title.length / 15));
   const width = Math.round([46, 62, 82][lines - 1] + Math.min(34, chapters / 11));
-  const label = [item.title, about(item), chapters && `${fmt.format(chapters)} bölüm`, item.rating && `puan ${item.rating}`].filter(Boolean).join(', ');
+  const label = [item.title, about(item), chapters && `${fmt.format(chapters)} bölüm`, item.rating && `puan ${item.rating}`, details(item)].filter(Boolean).join(', ');
   return h('li', {}, h('button', {
     type: 'button', class: `vol cloth-${seed % 6}${['', ' long', ' xlong'][lines - 1]}`, style: `width:${width}px;height:${(lines > 1 ? 224 : 206) + (seed >> 4) % 3 * 9}px`,
     title: label, 'aria-label': label, 'data-key': `edit-${item.id}`, onclick: () => actions.edit(item),
-  }, h('span', { class: 'vol-title' }, item.title), item.rating > 0 && h('span', { class: 'stamp' }, String(item.rating))));
+  }, h('span', { class: 'vol-title' }, item.title), scoreOf(item, aspect) > 0 && h('span', { class: 'stamp' }, String(scoreOf(item, aspect)))));
 }
 
 const PARTS = [['active', 'Devam ettiklerim'], ['planned', 'Sırada'], ['dropped', 'Yarım bıraktıklarım'], ['done', 'Bitirdiklerim']];
 
-const SORTS = { recent: 'Son okuduğum', title: 'Ada göre (A-Z)', rating: 'Puanıma göre' };
+const SORTS = { recent: 'Son okuduğum', title: 'Ada göre (A-Z)' };
+const SCORE_SORTS = { rating: 'Genel puan', ...Object.fromEntries(ASPECTS.map((name, i) => [`score${i}`, name])) };
 const SORT_KEY = 'hobi-takip:mine';
 const byTitle = (a, b) => a.title.localeCompare(b.title, 'tr');
 
@@ -120,7 +130,7 @@ export function createMine(actions) {
   let only = ''; // Seçili etiket ya da "kind:manhwa" gibi bir çeşit
   let query = '';
   let sort = 'recent';
-  try { sort = Object.hasOwn(SORTS, localStorage.getItem(SORT_KEY) ?? '') ? localStorage.getItem(SORT_KEY) : 'recent'; } catch { /* saklanamıyorsa hep aynı sırayla açılır */ }
+  try { sort = Object.hasOwn({ ...SORTS, ...SCORE_SORTS }, localStorage.getItem(SORT_KEY) ?? '') ? localStorage.getItem(SORT_KEY) : 'recent'; } catch { /* saklanamıyorsa hep aynı sırayla açılır */ }
 
   const parts = h('div', { class: 'chips', role: 'group', 'aria-label': 'Durum' });
   const search = h('input', { type: 'search', placeholder: 'Listende ara', 'aria-label': 'Listende ara', oninput: () => { query = foldText(search.value.trim()); draw(); } });
@@ -129,7 +139,9 @@ export function createMine(actions) {
     sort = sorter.value;
     try { localStorage.setItem(SORT_KEY, sort); } catch { /* saklanamazsa önemli değil */ }
     draw();
-  } }, Object.entries(SORTS).map(([v, l]) => h('option', { value: v, selected: v === sort }, l)));
+  } }, ...[SORTS, SCORE_SORTS].map((all) => Object.entries(all).map(([v, l]) => h('option', { value: v, selected: v === sort }, l)))
+    .map((options, i) => (i ? h('optgroup', { label: 'Puanıma göre' }, options) : options)));
+  const aspect = () => (sort.startsWith('score') ? Number(sort.slice(5)) : null);
   const bar = h('div', { class: 'catalog-top' }, search, picker, sorter);
   const notice = h('div', {});
   const tools = h('div', { class: 'tools' }, parts, bar, notice);
@@ -143,7 +155,7 @@ export function createMine(actions) {
   function sorted(status) {
     const items = list.filter((i) => i.status === status && matches(i));
     if (sort === 'title') return items.sort(byTitle);
-    if (sort === 'rating') return items.sort((a, b) => b.rating - a.rating || byRecent(a, b));
+    if (Object.hasOwn(SCORE_SORTS, sort)) return items.sort((a, b) => scoreOf(b, aspect()) - scoreOf(a, aspect()) || b.rating - a.rating || byRecent(a, b));
     if (status === 'done') return items.sort((a, b) => (b.finishedAt ?? '').localeCompare(a.finishedAt ?? '') || byRecent(a, b));
     return items.sort((a, b) => (order.get(a.id) ?? -1) - (order.get(b.id) ?? -1) || byRecent(a, b));
   }
@@ -152,10 +164,10 @@ export function createMine(actions) {
     const items = sorted(status);
     if (part !== 'all' && part !== status) return null;
     const content = {
-      active: () => h('div', { class: 'scrolls' }, items.map((i, n) => scroll(i, n === 0, actions))),
-      planned: () => h('ul', { class: 'next' }, items.map((i) => row(i, actions))),
-      dropped: () => h('ul', { class: 'next' }, items.map((i) => row(i, actions))),
-      done: () => h('ul', { class: 'vols' }, items.map((i) => volume(i, actions))),
+      active: () => h('div', { class: 'scrolls' }, items.map((i, n) => scroll(i, n === 0, actions, aspect()))),
+      planned: () => h('ul', { class: 'next' }, items.map((i) => row(i, actions, aspect()))),
+      dropped: () => h('ul', { class: 'next' }, items.map((i) => row(i, actions, aspect()))),
+      done: () => h('ul', { class: 'vols' }, items.map((i) => volume(i, actions, aspect()))),
     }[status];
     if (!items.length && part === 'all' && (status !== 'active' || only || query)) return null;
     return h('section', { 'aria-labelledby': `m-${status}` },

@@ -90,7 +90,7 @@ function cosmos() {
   sun.innerHTML = `<svg viewBox="-45 -45 90 90"><defs><radialGradient id="sun-core" cx=".42" cy=".4" r=".62"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#ffdca6"/><stop offset="1" stop-color="#ff9150"/></radialGradient></defs><path d="${RAYS}"/><circle r="20"/></svg>`;
   return {
     el: h('span', { class: 'obj cosmos', 'aria-hidden': 'true' }, h('span', { class: 'plane' },
-      [31, 42, 54].map((r) => h('span', { class: 'path', style: `--r:${r}cqw` })), sun, planets.map((p) => p.el))),
+      [31, 42, 54].map((r) => h('span', { class: 'lane', style: `--r:${r}cqw` })), sun, planets.map((p) => p.el))),
     update(list) {
       planets.forEach(({ face }, n) => {
         const video = list[n] && videoOf(list[n]);

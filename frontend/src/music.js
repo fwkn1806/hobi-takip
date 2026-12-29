@@ -3,7 +3,7 @@ import '@fontsource-variable/sofia-sans-extra-condensed';
 import './music.css';
 import { h, showDialog } from './dom.js';
 import { artistKey, bestSongs, buildGalaxy, LOVED, MAX_PLANETS, monthName, monthOf, topArtists, videoOf, yearsOf } from './music-model.js';
-import { scoreField } from './music-score.js';
+import { scoreField } from './score-field.js';
 import { foldText } from './titles.js';
 
 const BASE = ['#ff8a5c', '#3fbf9f'];

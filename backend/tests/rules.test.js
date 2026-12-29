@@ -5,7 +5,9 @@ import { doc, setDoc, getDoc, getDocs, collection, deleteDoc } from 'firebase/fi
 import { normalizeItem, toDoc } from '../../frontend/src/model.js';
 
 let env;
-const { id, ...valid } = normalizeItem({ type: 'kitap', title: 'Kürk Mantolu Madonna', status: 'done', total: 160, rating: 5, finishedAt: '2026-01-02' });
+const manga = normalizeItem({ type: 'kitap', title: 'Nano Machine', status: 'done', total: 160, rating: 9.5, scores: [9, 10, 9.5, 10, 9], finishedAt: '2026-01-02' });
+const { id } = manga;
+const valid = toDoc({ ...manga, rating: 0, scores: [0, 0, 0, 0, 0] });
 const at = (uid, owner = 'ali', itemId = id) =>
   doc((uid ? env.authenticatedContext(uid) : env.unauthenticatedContext()).firestore(), 'users', owner, 'items', itemId);
 
@@ -22,6 +24,9 @@ test('kullanıcı kendi kaydını yazar, okur, siler', async () => {
   await assertSucceeds(setDoc(at('ali'), { ...valid, progress: 12.5, rating: 0, finishedAt: null }));
   await assertSucceeds(setDoc(at('ali'), { ...valid, status: 'dropped', source: 'anilist:30002', kind: 'manhwa', cover: 'https://ornek.test/kapak.jpg', tags: ['Wuxia', 'Dövüş'] }));
   await assertSucceeds(setDoc(at('ali'), toDoc(normalizeItem({ type: 'muzik', title: 'Reckoner', status: 'done', rating: 7.4, cover: 'https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg' }))));
+  // Ayrıntılı puanlar, bütün etiketler doluyken de kurallara uyar.
+  await assertSucceeds(setDoc(at('ali'), toDoc(manga)));
+  await assertSucceeds(setDoc(at('ali'), toDoc({ ...manga, tags: Array.from({ length: 20 }, (_, i) => `${i}`.padEnd(38, 'a')) })));
   await assertSucceeds(getDoc(at('ali')));
   await assertSucceeds(getDocs(collection(env.authenticatedContext('ali').firestore(), 'users/ali/items')));
   await assertSucceeds(deleteDoc(at('ali')));

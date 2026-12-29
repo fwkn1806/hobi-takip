@@ -18,7 +18,7 @@ test('tüm zamanlar', () => {
   assert.deepEqual(s.counts, { kitap: 2, oyun: 1, muzik: 2 });
   assert.equal(s.chapters, 420);
   assert.equal(s.hours, 12.5);
-  assert.equal(s.avgRating, 4.5);
+  assert.equal(s.avgRating, 9);
   assert.equal(s.undated, 0);
   assert.deepEqual(s.genres, [{ name: 'Roman', count: 2 }, { name: 'Platform', count: 1 }]);
   assert.deepEqual(s.timeline.map((b) => [b.label, b.sum]), [['2024', 1], ['2025', 0], ['2026', 2]]);
