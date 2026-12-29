@@ -44,7 +44,9 @@ export async function loadLibrary(code) {
   if (!mine) return { ...library, status: 'lock' };
   const info = new Map(mine.info.map((row) => [row[0], fromSteam(row)]));
   library.games = mine.games.map(([id, name, hours, playedAt, recent]) => ({
-    ...(info.get(id) ?? fromSteam([id, name, '', '', 0, 0, 0])), hours, playedAt: playedAt * 1000, recent,
+    ...(info.get(id) ?? fromSteam([id, name, '', '', 0, 0, 0])), hours, recent,
+    // Steam çok eski oyunlarda son oynama yerine 1970 yazar.
+    playedAt: playedAt > 1e9 ? playedAt * 1000 : 0,
   })).sort((a, b) => b.playedAt - a.playedAt || b.hours - a.hours);
   library.news = mine.news ?? [];
   library.countedFrom = mine.countedFrom ?? 0;

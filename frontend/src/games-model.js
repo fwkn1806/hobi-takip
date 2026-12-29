@@ -134,6 +134,12 @@ export function syncHours(items, library) {
     .map((i) => ({ ...i, progress: library.get(steamId(i)) }));
 }
 
+/** Kitaplığın bölümleri: oynananlar son oynanandan başlar, hiç açılmayanlar ve hepsi ada göre dizilir. */
+export function libraryParts(games) {
+  const named = [...games].sort(byTitle);
+  return { played: games.filter((g) => g.hours || g.playedAt), unplayed: named.filter((g) => !g.hours && !g.playedAt), all: named };
+}
+
 /** Steam mağaza bağlantısından ya da düz numaradan oyunun numarası. */
 export const steamLink = (text) => Number(text.trim().match(/^(?:.*steampowered\.com\/app\/|.*steamcommunity\.com\/app\/)?(\d{1,9})(?:\D.*)?$/)?.[1] ?? 0) || null;
 

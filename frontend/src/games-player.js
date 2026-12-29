@@ -1,14 +1,15 @@
 // Oyuncu profili: Steam profilindeki gibi kim olduğun, ne oynadığın, başarımların ve kartlarının seviyesi.
 import { h } from './dom.js';
-import { playerStats, steamId, TIERS } from './games-model.js';
+import { libraryParts, playerStats, steamId, TIERS } from './games-model.js';
 import { heroOf } from './games-data.js';
 import { BACK, dayText, hoursText, percentText, picture, scoreText } from './games-card.js';
 import { timeAgo } from './manga-stats.js';
 
 const whole = new Intl.NumberFormat('tr-TR');
 const TOP = 8;
+const BACKLOG = 12;
 
-export function createPlayer({ links }) {
+export function createPlayer({ links, unplayed }) {
   const el = h('main', { class: 'p-page' });
   let drawnFor = null;
 
@@ -47,6 +48,15 @@ export function createPlayer({ links }) {
       })));
   }
 
+  /** Kitaplıkta duran ama hiç açılmamış oyunların kapakları. */
+  function backlog(library) {
+    const games = libraryParts(library?.games ?? []).unplayed;
+    if (!games.length) return '';
+    return part('Hiç oynamadıkların', `Kitaplığında ${whole.format(games.length)} oyun seni bekliyor`,
+      h('ul', { class: 'p-wait' }, games.slice(0, BACKLOG).map((g) => h('li', { title: g.title }, h('span', { class: 'p-cover', role: 'img', 'aria-label': g.title }, picture(g))))),
+      h('button', { type: 'button', class: 'g-btn', onclick: unplayed }, games.length > BACKLOG ? 'Hepsini gör ve albüme ekle' : 'Albüme ekle'));
+  }
+
   function draw(items, library) {
     const s = playerStats(items, library);
     const top = s.games.filter((g) => g.hours > 0).slice(0, TOP);
@@ -61,6 +71,7 @@ export function createPlayer({ links }) {
           part('En çok oynadıkların', '', h('ol', { class: 'p-bars' }, top.map((g) => h('li', {}, h('span', { class: 'p-mini' }, picture(g)), h('span', { class: 'p-line' }, h('span', {}, g.title), h('strong', {}, `${hoursText(g.hours)} saat`)), bar(g.hours, top[0].hours))))),
           s.rarest.length > 0 && part('En nadir başarımların', 'Yanındaki sayı, oyunu oynayanların yüzde kaçında olduğu', h('ul', { class: 'p-rare' }, s.rarest.map((f) => h('li', {},
             f.icon ? h('img', { src: f.icon, alt: '', width: 64, height: 64, loading: 'lazy', onerror: (e) => e.target.replaceWith(h('i')) }) : h('i'), h('div', {}, h('strong', {}, f.name), h('span', {}, f.game)), h('b', {}, percentText(f.percent)))))),
+          backlog(library),
           connected && library.featsState === 'private' && h('p', { class: 'p-note' }, 'Steam başarımlarını göstermedi. Steam gizlilik ayarlarında “Oyun ayrıntıları” herkese açık olunca burada görünürler.')),
         h('aside', {},
           h('dl', { class: 'p-numbers' },

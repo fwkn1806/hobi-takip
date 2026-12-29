@@ -42,6 +42,7 @@ GitHub, 60 gün hiç değişiklik yapılmayan açık repolarda zamanlanmış iş
 Her oyun bir koleksiyon kartı (`games-card.js`, görünümü `games-card.css`). Sayfanın iskeleti `games.js`, kurallar `games-model.js` içindedir. Üç sekmesi var:
 
 - **Albüm** (`#video-oyunu`): üstte vitrin (`games-shelf.js`), altında halkalı albüm (`games-binder.js`). Geniş ekranda iki yaprak, dar ekranda tek yaprak görünür. Kartın numarası albüme girdiği sıradır. Karta basınca eldeki kart açılır (`games-hand.js`), çevrilince arkasında başarımlar, puan, not ve bitirme tarihi durur.
+- **Oyun ekle** (`games-add.js`): Steam kitaplığı Oynadıklarım, Hiç oynamadıklarım ve Hepsi diye bölünür. Albümün üstündeki düğme ve Profil doğrudan oynanmayanları açar.
 - **Profil** (`#video-oyunu/profil`, `games-player.js`): Steam bağlıysa bütün kitaplık, değilse yalnızca kartlar sayılır.
 - **Haberler** (`#video-oyunu/haberler`, `games-news.js`).
 

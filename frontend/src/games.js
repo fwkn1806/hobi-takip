@@ -1,7 +1,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './games.css';
 import { h } from './dom.js';
-import { readShelf, SHELF_SIZE, steamId, syncHours, writeShelf } from './games-model.js';
+import { libraryParts, readShelf, SHELF_SIZE, steamId, syncHours, writeShelf } from './games-model.js';
 import { accountCode, hoursById, loadLibrary, rememberHeroes } from './games-data.js';
 import { createBinder } from './games-binder.js';
 import { createHand } from './games-hand.js';
@@ -29,8 +29,8 @@ export function createGames(actions) {
     const game = id && library?.games?.find((g) => steamId(g) === id);
     return { feats: library?.feats?.get(id), number: binder.number(item), playedAt: game?.playedAt ?? 0, live: !!game };
   }
-  const add = () => openGameAdd({ actions, items: () => list, library: () => library, links });
-  function links() { link = openGameLinks({ library: () => library, code: () => code, add, onclose: () => { link = null; } }); }
+  const add = (part) => openGameAdd({ actions, items: () => list, library: () => library, links, part });
+  function links() { link = openGameLinks({ library: () => library, code: () => code, add: () => add(), onclose: () => { link = null; } }); }
   const take = (id, ids, from) => hand.open(id, ids, list, { from });
   const arrange = () => openShelfEditor({ items: list, onsave: (next) => { actions.put(writeShelf(list, next)); actions.say('Vitrinin hazır.'); } });
 
@@ -60,16 +60,16 @@ export function createGames(actions) {
       },
     },
   });
-  const binder = createBinder({ info, actions: { add, take, draw } });
-  const shelf = createShelf({ info, actions: { add, take, arrange } });
-  const player = createPlayer({ links });
+  const binder = createBinder({ info, actions: { add: () => add(), take, draw, unplayed: () => add('unplayed') } });
+  const shelf = createShelf({ info, actions: { add: () => add(), take, arrange } });
+  const player = createPlayer({ links, unplayed: () => add('unplayed') });
   const news = createNews({ links });
 
   const tabs = Object.entries(GAME_TABS).map(([id, label]) => h('a', { href: `#video-oyunu${id && `/${id}`}`, 'data-tab': id }, label));
   const views = { '': h('main', {}, shelf.el, binder.el), profil: player.el, haberler: news.el };
   const el = h('div', { class: 'games' },
     h('header', { class: 'g-top' }, h('a', { class: 'away', href: '#' }, '← Giriş'), h('nav', { class: 'g-tabs', 'aria-label': 'Bölümler' }, tabs),
-      h('button', { type: 'button', class: 'g-btn', onclick: links }, 'Bağlantılar'), h('button', { type: 'button', class: 'g-btn main', onclick: add }, 'Oyun ekle')),
+      h('button', { type: 'button', class: 'g-btn', onclick: links }, 'Bağlantılar'), h('button', { type: 'button', class: 'g-btn main', onclick: () => add() }, 'Oyun ekle')),
     Object.values(views));
 
   /** Kitaplığı okur; Steam'de ilerleyen saatleri kartlara yazar. */
@@ -87,7 +87,8 @@ export function createGames(actions) {
   function update(items) {
     const before = new Set(list.map((i) => i.id));
     list = items.filter((i) => i.type === 'oyun');
-    binder.update(list);
+    const have = new Set(list.map((i) => i.source));
+    binder.update(list, libraryParts(library?.games ?? []).unplayed.filter((g) => !have.has(g.source)).length);
     // Tek bir kart eklendiyse albüm onun sayfasını açar.
     const fresh = before.size ? list.filter((i) => !before.has(i.id)) : [];
     if (fresh.length === 1) binder.show(fresh[0].id);

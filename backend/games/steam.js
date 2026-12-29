@@ -30,7 +30,9 @@ const hours = (minutes) => Math.round((minutes ?? 0) / 6) / 10;
 /** Sahip olduğun oyunlar: [no, ad, saat, son oynama (saniye), son iki haftadaki saat]. Kitaplık kapalıysa null. */
 export async function ownedGames(steamid, key, ask) {
   const { response } = await ask(call('IPlayerService/GetOwnedGames/v1/', {
-    key, steamid, include_appinfo: 'true', include_played_free_games: 'true', format: 'json',
+    key, steamid, include_appinfo: 'true', include_played_free_games: 'true',
+    skip_unvetted_apps: 'false', // Steam küçük yapımcıların oyunlarını söylenmezse listeden çıkarır.
+    format: 'json',
   }));
   if (!Array.isArray(response?.games)) return null;
   return response.games.map((g) => [g.appid, g.name, hours(g.playtime_forever), g.rtime_last_played ?? 0, hours(g.playtime_2weeks)]);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeItem } from '../src/model.js';
 import { ownStories } from '../src/games-news.js';
-import { gameTags, isEndless, levelOf, mentions, nextTier, platformOf, playerStats, readShelf, searchGames, steamLink, storyOf, syncHours, writeShelf } from '../src/games-model.js';
+import { gameTags, isEndless, levelOf, libraryParts, mentions, nextTier, platformOf, playerStats, readShelf, searchGames, steamLink, storyOf, syncHours, writeShelf } from '../src/games-model.js';
 import { accountCode, steamCover } from '../src/games-data.js';
 import { open, seal } from '../src/lock.js';
 
@@ -61,6 +61,12 @@ test('Steam saatleri yalnızca ileri gider', () => {
   const next = syncHours(items, new Map([[10, 7.5], [20, 12]]));
   assert.deepEqual(next.map((i) => [i.id, i.progress]), [['a', 7.5]]);
   assert.deepEqual(syncHours(next, new Map([[10, 7.5]])), []);
+});
+
+test('hiç oynanmayan oyunlar kitaplıkta ayrı durur', () => {
+  const games = [{ title: 'Hades', hours: 40, playedAt: 9 }, { title: 'Zed', hours: 0, playedAt: 0 }, { title: 'Çok eski', hours: 12, playedAt: 0 }, { title: 'Braid', hours: 0, playedAt: 0 }, { title: 'Bir bakış', hours: 0, playedAt: 5 }];
+  const { played, unplayed, all } = libraryParts(games);
+  assert.deepEqual([played, unplayed, all].map((l) => l.map((g) => g.title)), [['Hades', 'Çok eski', 'Bir bakış'], ['Braid', 'Zed'], ['Bir bakış', 'Braid', 'Çok eski', 'Hades', 'Zed']]);
 });
 
 test('Steam mağaza adresinden numara çıkar', () => {

@@ -18,11 +18,12 @@ function layoutOf(width) {
   return width >= 640 ? { leaves: 1, slots: 8 } : { leaves: 1, slots: 9 };
 }
 
-/** actions: { add, take(id, sıra, öğe), draw }, info(item): kartın Steam bilgileri. */
+/** actions: { add, take(id, sıra, öğe), draw, unplayed }, info(item): kartın Steam bilgileri. */
 export function createBinder({ actions, info }) {
   const cards = new Map(); // kayıt no → kart
   let list = [];
   let numbers = new Map();
+  let waiting = 0; // Kitaplıkta hiç açılmamış, albüme de konmamış oyunlar
   let divider = 'all';
   let sort = 'no';
   let page = 0;
@@ -33,13 +34,14 @@ export function createBinder({ actions, info }) {
   }, label, h('small', {}))));
   const order = h('select', { 'aria-label': 'Kartların sırası', onchange: () => { sort = order.value; page = 0; draw(); } }, Object.entries(SORTS).map(([id, [label]]) => h('option', { value: id }, label)));
   const lucky = h('button', { type: 'button', class: 'g-btn small', onclick: () => actions.draw() }, 'Kart çek');
+  const unplayed = h('button', { type: 'button', class: 'g-btn small', onclick: () => actions.unplayed() }, 'Hiç oynamadıklarım ', h('small', {}));
   const spread = h('div', { class: 'b-spread' });
   const where = h('span', { 'aria-live': 'polite' });
   const back = h('button', { type: 'button', class: 'g-btn small', onclick: () => go(-1) }, 'Önceki sayfa');
   const forth = h('button', { type: 'button', class: 'g-btn small', onclick: () => go(1) }, 'Sonraki sayfa');
   const foot = h('div', { class: 'b-foot' }, back, where, forth);
   const el = h('section', { class: 'binder' },
-    h('div', { class: 'b-head' }, tabs, h('div', { class: 'b-tools' }, lucky, order)),
+    h('div', { class: 'b-head' }, tabs, h('div', { class: 'b-tools' }, unplayed, lucky, order)),
     h('div', { class: 'b-cover' }, spread), foot);
 
   const shown = () => list.filter((i) => divider === 'all' || i.status === divider).sort(SORTS[sort][1]);
@@ -93,6 +95,8 @@ export function createBinder({ actions, info }) {
       b.lastChild.textContent = String(counts[b.dataset.id] ?? 0);
     }
     lucky.hidden = !counts.planned;
+    unplayed.hidden = !waiting || divider === 'active' || divider === 'done';
+    unplayed.lastChild.textContent = String(waiting);
     order.value = sort;
     back.disabled = page === 0;
     forth.disabled = page === pages - 1;
@@ -174,7 +178,8 @@ export function createBinder({ actions, info }) {
       page = Math.floor(first / perPage());
       draw();
     },
-    update(items) {
+    update(items, unopened = 0) {
+      waiting = unopened;
       const open = () => shown().slice(page * perPage(), (page + 1) * perPage()).map((i) => i.id);
       const [old, before] = [new Map(list.map((i) => [i.id, i])), open()];
       list = items;
