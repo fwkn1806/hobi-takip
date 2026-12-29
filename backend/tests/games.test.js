@@ -87,7 +87,8 @@ test('başarımlara yalnızca oyun ilerleyince yeniden bakılır', async () => {
   const some = await collectFeats(games, [[8, 2, 4000, 1, 3, []]], opts({ ask: (u) => (u.includes('GetPlayerAchievements') && u.includes('appid=8') ? Promise.reject(new Error('HTTP 500')) : g.ask(u)) }));
   assert.deepEqual([some.state, some.trouble, some.list.map((r) => [r[0], r[3]])], ['ok', ['HTTP 500'], [[7, 2], [8, 1]]]);
   const down = await collectFeats(games, old, opts(fake({ GetPlayerAchievements: new Error('HTTP 503') })));
-  assert.deepEqual([down.state, down.list], ['error', old]);
+  assert.deepEqual([down.state, down.list], ['ok', old]);
+  assert.equal((await collectFeats(games, [], opts(fake({ GetPlayerAchievements: new Error('HTTP 503') })))).state, 'error');
   // Başarımı olmayan oyun hata sayılmaz ve her seferinde yeniden sorulmaz.
   const none = await collectFeats(games, [], opts(fake({ GetPlayerAchievements: new Refused(400) })));
   assert.deepEqual([none.state, none.list[0]], ['ok', [7, 5, 5000, 0, 0, []]]);

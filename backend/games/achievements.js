@@ -35,7 +35,7 @@ export async function featsOf(appid, steamid, key, ask) {
 /**
  * Oynadığın bütün oyunların başarımları: { list: [[no, saat, bakıldığı an, açtığın, toplam, liste], …], state, trouble }.
  * Yalnızca saati ilerleyen ya da bir haftadır bakılmayan oyunlara yeniden bakılır. late() doğru dönünce durulur, yetişmeyenin eskisi kalır.
- * Bir oyunun okunamaması ötekileri durdurmaz. state: 'ok', hiçbiri okunamadıysa 'private' (Steam oyun ayrıntıların gizli) ya da 'error'.
+ * Bir oyunun okunamaması ötekileri durdurmaz. state: 'ok', hepsi geri çevrildiyse 'private' (Steam oyun ayrıntıların gizli), eldekiler de yoksa 'error'.
  * trouble okunamayan oyunların hata türleridir (ör. 'HTTP 500'); oyun adı ve sayısı içermez, kayda yazılabilir.
  */
 export async function collectFeats(games, before = [], { steamid, key, ask, now, late = () => false }) {
@@ -59,8 +59,9 @@ export async function collectFeats(games, before = [], { steamid, key, ask, now,
     }
   }
   await Promise.all(Array.from({ length: 6 }, worker));
-  const state = read || !trouble.size ? 'ok' : refused ? 'private' : 'error';
-  return { list: played.map(([id]) => known.get(id)).filter(Boolean), state, trouble: [...trouble] };
+  const list = played.map(([id]) => known.get(id)).filter(Boolean);
+  const state = read || !trouble.size ? 'ok' : refused ? 'private' : list.length ? 'ok' : 'error';
+  return { list, state, trouble: [...trouble] };
 }
 
 /** Oyuncu: { name, avatar, since (sn), level }. Bilgi gelmezse alan boş kalır, kitaplık yine yazılır. */
