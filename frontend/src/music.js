@@ -117,8 +117,8 @@ export function createMusic(actions) {
       head.textContent = l[0].creator;
       about.textContent = `${fmt.format(l.length)} şarkı${l.length <= 4 ? `: ${l.map((s) => s.title).join(', ')}` : `, sonuncusu ${l.at(-1).title}`}. ${names.length > 1 ? `${names[0]} ile ${names.at(-1)} arasında` : `Hepsini ${names[0]} ayında`} ekledin.`;
     }
-    const bad = music && !['none', 'ok'].includes(music.status);
-    if (songs.length && (bad || music?.status === 'none') && view.kind === 'all') more.append(h('button', { type: 'button', class: 'm-link', onclick: actions.connect }, bad ? 'Çalma listen yenilenemedi, nedenine bak' : 'Çalma listeni bağla, şarkılar kendiliğinden gelsin'));
+    const bad = music && (!['none', 'ok'].includes(music.status) || music.missing.length > 0);
+    if (songs.length && (bad || music?.status === 'none') && view.kind === 'all') more.append(h('button', { type: 'button', class: 'm-link', onclick: actions.connect }, music?.missing.length ? 'Bir çalma listen okunamadı, nedenine bak' : bad ? 'Çalma listen yenilenemedi, nedenine bak' : 'Çalma listeni bağla, şarkılar kendiliğinden gelsin'));
     drawPause();
     if (flat) rows(list, '', PAGE, view.kind === 'ring' ? inRing(view.k) : view.kind === 'web' ? byArtist(view.artist) : songs);
   }

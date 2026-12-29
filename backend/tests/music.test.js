@@ -30,6 +30,26 @@ test('liste sayfa sayfa okunur ve şifreli yazılır', async () => {
   assert.equal(await open(music, 'yanlış'), null);
 });
 
+test('birden fazla liste birleşir, okunamayan sırasıyla bildirilir', async () => {
+  const lists = {
+    PLaaaaaaaaaaaaaaaa: [row('aaaaaaaaaaa', 'Reckoner', 'Radiohead - Topic', '2026-11-05T00:00:00Z')],
+    PLbbbbbbbbbbbbbbbb: [row('aaaaaaaaaaa', 'Reckoner', 'Radiohead - Topic', '2026-10-01T00:00:00Z'), row('bbbbbbbbbbb', 'Nude', 'Radiohead - Topic', '2026-12-01T00:00:00Z')],
+  };
+  const ask = async (url) => {
+    const items = lists[new URL(url).searchParams.get('playlistId')];
+    if (!items) throw Object.assign(new Error('HTTP 404'), { status: 404 });
+    return { items };
+  };
+  const run = (YOUTUBE_LISTE) => collect({ env: { ...env, YOUTUBE_LISTE }, old: null, ask, now: 5 });
+  const link = (id) => `https://music.youtube.com/playlist?list=${id}&si=x`;
+  const { music, status } = await run([link('PLaaaaaaaaaaaaaaaa'), link('PLyokyokyokyokyok'), link('PLbbbbbbbbbbbbbbbb')].join('\r\n'));
+  assert.equal(status, 'ok');
+  const mine = await open(music, 'kod');
+  assert.deepEqual([mine.lists, mine.missing], [3, [2]]);
+  assert.deepEqual(mine.songs.map((s) => [s[0], s[3]]), [['bbbbbbbbbbb', Date.parse('2026-12-01T00:00:00Z') / 1000], ['aaaaaaaaaaa', Date.parse('2026-10-01T00:00:00Z') / 1000]]);
+  assert.equal((await run(link('PLyokyokyokyokyok'))).status, 'list');
+});
+
 test('eksik ayarlar ve hatalar', async () => {
   const never = () => assert.fail('istek yapılmamalı');
   const run = (over, ask = never, old = { at: 90, iv: '', data: '' }) => collect({ env: { ...env, ...over }, old, ask, now: 100 });

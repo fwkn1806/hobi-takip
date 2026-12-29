@@ -12,9 +12,16 @@ export function problemOf(e) {
   return [400, 401, 403].includes(e.status) ? 'key' : 'error';
 }
 
-/** Listedeki şarkılar: [[video, ad, sanatçı, eklendiği an (saniye)]], yeniden eskiye. Silinmiş ya da gizlenmiş videolar atlanır. */
+/** Aynı şarkı birkaç kez eklenmişse (aynı listeye ya da başka listelere) ilk eklendiği gün kalır. Yeniden eskiye sıralar. */
+export function mergeSongs(rows) {
+  const songs = new Map();
+  for (const row of rows) if (!(songs.get(row[0])?.[3] <= row[3])) songs.set(row[0], row);
+  return [...songs.values()].sort((a, b) => b[3] - a[3]);
+}
+
+/** Listedeki şarkılar: [[video, ad, sanatçı, eklendiği an (saniye)]]. Silinmiş ya da gizlenmiş videolar atlanır. */
 export async function playlistSongs(list, key, ask) {
-  const rows = new Map();
+  const rows = [];
   let page = '';
   for (let n = 0; n < PAGES; n++) {
     const query = new URLSearchParams({ part: 'snippet', maxResults: '50', playlistId: list, key, ...(page && { pageToken: page }) });
@@ -25,12 +32,10 @@ export async function playlistSongs(list, key, ask) {
       // Kanal adı yoksa video silinmiş ya da gizlenmiştir.
       if (!video || !s.videoOwnerChannelTitle || !Number.isFinite(at)) continue;
       const { title, artist } = songFrom(s.title, s.videoOwnerChannelTitle);
-      const before = rows.get(video);
-      // Aynı şarkı iki kez eklenmişse ilk eklendiği gün kalır.
-      if (!before || before[3] > at) rows.set(video, [video, title, artist, at]);
+      rows.push([video, title, artist, at]);
     }
     page = data.nextPageToken;
     if (!page) break;
   }
-  return [...rows.values()].sort((a, b) => b[3] - a[3]);
+  return rows;
 }

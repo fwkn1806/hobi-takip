@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeItem } from '../src/model.js';
-import { buildGalaxy, coverUrl, monthName, playlistIdOf, songFrom, songId, songItem, topArtists, videoIdOf, videoOf, withPlaylist, yearsOf } from '../src/music-model.js';
+import { buildGalaxy, coverUrl, monthName, playlistIdOf, playlistIdsOf, songFrom, songId, songItem, topArtists, videoIdOf, videoOf, withPlaylist, yearsOf } from '../src/music-model.js';
 
 test('bağlantıdan şarkı ve liste numarası', () => {
   for (const link of ['https://music.youtube.com/watch?v=dQw4w9WgXcQ&si=abc', 'youtu.be/dQw4w9WgXcQ?t=3', ' https://www.youtube.com/shorts/dQw4w9WgXcQ ', 'https://m.youtube.com/watch?list=PL1&v=dQw4w9WgXcQ']) assert.equal(videoIdOf(link), 'dQw4w9WgXcQ', link);
@@ -65,4 +65,13 @@ test('kalabalık ay kırpılır, istenen şarkı yine görünür', () => {
 
 test('en çok eklenen sanatçılar', () => {
   assert.deepEqual(topArtists([song('a', '2026-01-01', 'Şebnem Ferah'), song('b', '2026-01-01', 'şebnem ferah'), song('c', '2026-01-01', 'Altın Gün'), song('d', '2026-01-01', '')]).map((a) => [a.name, a.count]), [['Şebnem Ferah', 2], ['Altın Gün', 1]]);
+});
+
+test('birden fazla liste bağlantısı ayrılır', () => {
+  const a = 'https://music.youtube.com/playlist?list=PLaaaaaaaaaaaaaaaa&si=x';
+  const b = 'https://www.youtube.com/playlist?list=PLbbbbbbbbbbbbbbbb';
+  const ids = ['PLaaaaaaaaaaaaaaaa', 'PLbbbbbbbbbbbbbbbb'];
+  for (const text of [`${a}\n${b}`, `${a}\r\n\r\n${b}\n`, `${a}, ${b}`, `${a}${b}`, `rock: ${a} pop: ${b}`, `${a} ${b} ${a}`]) assert.deepEqual(playlistIdsOf(text), ids, text);
+  assert.deepEqual(playlistIdsOf(`${a}\nhttps://example.com/x\n${b}`), [ids[0], null, ids[1]]);
+  assert.deepEqual(playlistIdsOf(''), []);
 });

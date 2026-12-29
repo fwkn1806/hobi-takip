@@ -36,6 +36,13 @@ export function playlistIdOf(text) {
   return /^[A-Za-z0-9_-]{12,80}$/.test(bare) ? bare : null;
 }
 
+/** Alt alta (ya da boşlukla, virgülle ayrılmış) yazılan listelerin numaraları, yazıldığı sırayla. Tanınmayan bağlantının yeri null kalır. */
+export function playlistIdsOf(text) {
+  const parts = text.replace(/https?:/g, ' $&').split(/[\s,;]+/).filter((p) => p.includes('/') || playlistIdOf(p));
+  const ids = parts.map(playlistIdOf);
+  return ids.filter((id, n) => id === null || ids.indexOf(id) === n);
+}
+
 /** Aynı şarkı elle de eklense listeden de gelse aynı kayıt numarasını alır, iki kez görünmez. */
 export const songId = (video) => `yt-${[...video].map((c) => c.charCodeAt(0).toString(16)).join('')}`;
 export const coverUrl = (video) => `https://i.ytimg.com/vi/${video}/hqdefault.jpg`;
