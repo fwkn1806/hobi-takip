@@ -2,7 +2,7 @@ import test, { before, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import { doc, setDoc, getDoc, getDocs, collection, deleteDoc } from 'firebase/firestore';
-import { normalizeItem } from '../../frontend/src/model.js';
+import { normalizeItem, toDoc } from '../../frontend/src/model.js';
 
 let env;
 const { id, ...valid } = normalizeItem({ type: 'kitap', title: 'Kürk Mantolu Madonna', status: 'done', total: 160, rating: 5, finishedAt: '2026-01-02' });
@@ -21,6 +21,7 @@ test('kullanıcı kendi kaydını yazar, okur, siler', async () => {
   await assertSucceeds(setDoc(at('ali'), valid));
   await assertSucceeds(setDoc(at('ali'), { ...valid, progress: 12.5, rating: 0, finishedAt: null }));
   await assertSucceeds(setDoc(at('ali'), { ...valid, status: 'dropped', source: 'anilist:30002', kind: 'manhwa', cover: 'https://ornek.test/kapak.jpg', tags: ['Wuxia', 'Dövüş'] }));
+  await assertSucceeds(setDoc(at('ali'), toDoc(normalizeItem({ type: 'muzik', title: 'Reckoner', status: 'done', rating: 7.4, cover: 'https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg' }))));
   await assertSucceeds(getDoc(at('ali')));
   await assertSucceeds(getDocs(collection(env.authenticatedContext('ali').firestore(), 'users/ali/items')));
   await assertSucceeds(deleteDoc(at('ali')));

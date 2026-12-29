@@ -72,11 +72,22 @@ body.is-muzik { color-scheme: dark; background: #05060a; overflow: hidden; overs
 .m-who span { font-size: 1.0625rem; font-weight: 600; color: var(--soft); text-decoration: underline; text-underline-offset: 4px; }
 .m-song p { color: var(--soft); }
 .m-when { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
-.m-mark { max-width: 48ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
-.m-mark b { color: var(--ink-m); }
+.m-score { display: grid; grid-template-columns: auto minmax(0, 21rem); align-items: center; gap: 0 20px; }
+.m-song .m-score { margin-top: 10px !important; }
+.m-num { display: flex; align-items: baseline; gap: 8px; color: var(--soft); font-weight: 600; white-space: nowrap; }
+:is(.galaxy, .m-dialog) .m-num input { width: 1.25em; height: auto; padding: 0 0 2px; border: 0; border-bottom: 2px solid #8f929c; border-radius: 0; background: none; box-shadow: none; color: var(--ink-m); font: 800 3.5rem/1 var(--wide); text-shadow: inherit; }
+.m-num input::placeholder { color: var(--soft); opacity: 1; }
+.m-score > div > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 30px; font-weight: 600; }
+.m-score .bad { color: #ffb09c; }
+:is(.galaxy, .m-dialog) .m-score .m-link { min-height: 30px; }
+/* Kaydırıcı: çizgi bir yörünge, tutamak üstünde yürüyen gezegen. */
+:is(.galaxy, .m-dialog) .m-score [type=range] { --at: calc(13px + var(--v) * (100% - 26px)); appearance: none; display: block; width: 100%; height: 34px; padding: 0; border: 0; box-shadow: none; cursor: pointer; background: linear-gradient(90deg, #ffd9a0, #ff9d5c) 0 50% / var(--at) 6px no-repeat, linear-gradient(#8f929c, #8f929c) 0 50% / 100% 2px no-repeat; }
+.m-score [type=range]::-webkit-slider-thumb { appearance: none; width: 26px; height: 26px; border: 0; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff6e3, #ffc27a 36%, #e8703a 72%, #7a2c17); box-shadow: 0 0 0 3px #05060a, 0 0 16px 2px #ff9d5c99; }
+.m-score [type=range]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff6e3, #ffc27a 36%, #e8703a 72%, #7a2c17); box-shadow: 0 0 0 3px #05060a, 0 0 16px 2px #ff9d5c99; }
+.m-note { max-width: 48ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
 .m-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px !important; }
 .m-song.on { visibility: visible; opacity: 1; }
-.m-song.on :is(.m-row > *, .m-who, .m-link) { pointer-events: auto; }
+.m-song.on :is(.m-row > *, .m-who, .m-link, .m-score input) { pointer-events: auto; }
 .opened .m-hud > :not(.m-top) { opacity: 0; visibility: hidden; }
 .opened .m-hud::before { opacity: 0; }
 .opened .m-top button { visibility: hidden; }
@@ -115,12 +126,6 @@ body.is-muzik { color-scheme: dark; background: #05060a; overflow: hidden; overs
 .m-dialog details { display: block; }
 .m-dialog details > :not(summary) { margin-top: 16px; }
 .m-dialog summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
-.m-stars { display: flex; gap: 8px; }
-.m-stars label { position: relative; flex: 1; cursor: pointer; }
-.m-stars input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-.m-stars span { display: grid; place-items: center; height: 46px; border-radius: 10px; font-weight: 700; box-shadow: inset 0 0 0 2px #8f929c; }
-.m-stars input:checked + span { background: var(--ink-m); color: #0b0c10; box-shadow: none; }
-.m-stars input:focus-visible + span { outline: 3px solid #fff; outline-offset: 3px; }
 .m-hint { display: grid; gap: 12px; justify-items: start; margin-top: 8px; padding-top: 18px; border-top: 1.5px solid #ffffff2e; }
 .m-dialog a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 .m-steps { display: grid; gap: 14px; padding-left: 1.4em; }
@@ -138,11 +143,12 @@ body.is-muzik { color-scheme: dark; background: #05060a; overflow: hidden; overs
 .m-find > div { display: flex; gap: 10px; }
 .m-list { padding-top: 4px; }
 :is(.m-list, .m-flat) h3 { font: 900 1.9rem/1 var(--wide); margin: 22px 0 6px; }
-:is(.m-list, .m-flat) .m-item { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; padding: 6px 0; text-align: left; content-visibility: auto; contain-intrinsic-height: auto 64px; }
+:is(.m-list, .m-flat) .m-item { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; padding: 6px 0; text-align: left; content-visibility: auto; contain-intrinsic-height: auto 64px; }
 .m-item :is(img, i) { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: #23262f; }
 .m-item i { display: grid; place-items: center; background: radial-gradient(circle at 34% 28%, #7ce0c2, #2f8f79 60%, #123a33); color: #fff; font: 900 1.6rem var(--wide); }
 .m-item span > * { display: block; overflow-wrap: anywhere; }
 .m-item b { font-weight: 700; line-height: 1.25; }
+.m-item em { font: 800 1.7rem/1 var(--wide); color: #ffc27a; }
 .m-item small { font-size: 1rem; color: var(--soft); }
 .m-list p { padding: 24px 0; color: var(--soft); }
 .m-list > .m-btn { margin-top: 16px; }
@@ -168,7 +174,7 @@ body.is-muzik { color-scheme: dark; background: #05060a; overflow: hidden; overs
   .m-song h2.long { font-size: clamp(2.4rem, 11vw, 5rem); }
   .m-song h2.longer { font-size: clamp(1.8rem, 7vw, 3.4rem); -webkit-line-clamp: 4; }
   .m-who { margin-top: 10px !important; font-size: 1.3rem; }
-  .m-mark { -webkit-line-clamp: 2; }
+  .m-note { -webkit-line-clamp: 2; }
   .m-row { margin-top: 12px !important; display: grid; grid-template-columns: repeat(3, 1fr); }
   .m-row > :first-child { grid-column: 1 / -1; }
   .m-row .m-btn { padding: 0 8px !important; }
@@ -178,9 +184,17 @@ body.is-muzik { color-scheme: dark; background: #05060a; overflow: hidden; overs
 @media (max-height: 620px) and (orientation: landscape) {
   .m-names, .m-say p { display: none; }
   .m-say h1, .m-say.long h1 { font-size: 3.4rem; -webkit-line-clamp: 1; } .m-rail { margin-top: 8px; }
-  .m-song h2, .m-song h2.long { font-size: 3rem; } .m-song h2.longer { font-size: 1.9rem; -webkit-line-clamp: 3; } .m-row { margin-top: 12px !important; } .m-song > div { translate: 0 -46%; } .m-mark { -webkit-line-clamp: 1; }
+  .m-song h2, .m-song h2.long { font-size: 3rem; } .m-song h2.longer { font-size: 1.9rem; -webkit-line-clamp: 3; } .m-row { margin-top: 10px !important; gap: 8px; } .m-song > div { translate: 0 -46%; } .m-note { -webkit-line-clamp: 1; }
 }
 
+@media (max-height: 460px) and (orientation: landscape) {
+  .m-song > div { translate: 0 -50%; }
+  .m-song :is(h2, h2.long) { font-size: 2.4rem; }
+  .m-song .m-who { margin-top: 2px !important; min-height: 38px; font-size: 1.25rem; }
+  .m-song .m-when .m-link { min-height: 32px; }
+  .m-song .m-score { margin-top: 0 !important; }
+  .galaxy .m-song .m-num input { font-size: 2.6rem; }
+}
 @media (hover: hover) and (pointer: fine) {
   .m-rail button:hover, .m-names button:hover { color: #fff; }
   :is(.galaxy, .m-dialog) .m-btn:not(.main, :disabled):hover { background: #343743; }

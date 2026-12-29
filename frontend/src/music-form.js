@@ -3,6 +3,7 @@ import '@fontsource-variable/sofia-sans-extra-condensed';
 import './music.css';
 import { h, showDialog } from './dom.js';
 import { normalizeItem, today } from './model.js';
+import { scoreField } from './music-score.js';
 import { coverUrl, dayOf, playlistIdOf, songId, videoIdOf, videoOf } from './music-model.js';
 import { askSong } from './music-data.js';
 
@@ -65,15 +66,9 @@ export function openSongForm(item, actions, { title: startTitle = '' } = {}) {
   }
   link.addEventListener('input', look);
 
-  const stars = h('fieldset', { class: 'm-field' }, h('legend', {}, 'Puanım'), h('div', { class: 'm-stars' }, [1, 2, 3, 4, 5].map((n) => h('label', {},
-    h('input', { type: 'radio', name: 'rating', value: n, checked: item?.rating === n }), h('span', {}, String(n))))));
-  // Aynı puana yeniden basmak puanı siler.
-  let rating = item?.rating ?? 0;
-  stars.addEventListener('click', (e) => {
-    if (e.target.name !== 'rating') return;
-    if (rating === Number(e.target.value)) { e.target.checked = false; rating = 0; } else rating = Number(e.target.value);
-  });
-  const more = [field('Eklediğim gün', day), stars, field('Notum', note)];
+  const score = scoreField();
+  score.value = item?.rating ?? 0;
+  const more = [field('Eklediğim gün', day), score.el, field('Notum', note)];
   const linkField = field(item ? 'YouTube bağlantısı' : 'Şarkının bağlantısı', link, linkNote);
 
   const form = h('form', { method: 'dialog', class: 'm-form' },
@@ -98,7 +93,7 @@ export function openSongForm(item, actions, { title: startTitle = '' } = {}) {
     const createdAt = item && dayOf(item.createdAt) === date ? item.createdAt : date === today() ? Date.now() : new Date(`${date}T12:00:00`).getTime();
     const status = item?.status ?? 'done';
     actions.save(normalizeItem({
-      ...item, id, type: 'muzik', status, title: title.value, creator: artist.value, note: note.value, rating,
+      ...item, id, type: 'muzik', status, title: title.value, creator: artist.value, note: note.value, rating: score.value,
       cover: video ? coverUrl(video) : item?.cover ?? '', createdAt, updatedAt: Date.now(), finishedAt: status === 'done' ? date : null,
     }), !item);
   });

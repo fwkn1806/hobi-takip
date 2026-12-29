@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeItem, filterItems, isDate, today } from '../src/model.js';
+import { filterItems, fromDoc, isDate, normalizeItem, toDoc, today } from '../src/model.js';
 
 test('geçersiz kayıtlar reddedilir', () => {
   for (const bad of [null, 'x', {}, { type: 'film', title: 'A' }, { type: 'toString', title: 'A' }, { type: 'kitap', title: '  ' }]) {
@@ -20,7 +20,9 @@ test('form verisi doğru türlere çevrilir', () => {
 
 test('hobiye ait olmayan alanlar ve bitmemiş kaydın tarihi temizlenir', () => {
   const i = normalizeItem({ type: 'muzik', title: 'A', status: 'active', progress: 4, total: 9, finishedAt: '2026-03-01', rating: 9, id: '../x' });
-  assert.deepEqual([i.progress, i.total, i.finishedAt, i.rating], [null, null, null, 0]);
+  assert.deepEqual([i.progress, i.total, i.finishedAt, i.rating], [null, null, null, 9]);
+  const score = (rating, type = 'muzik') => normalizeItem({ type, title: 'A', rating }).rating;
+  assert.deepEqual([score(5.7), score('7.44'), score(10), score(10.2), score(-1), score(4.6, 'oyun'), score(7, 'kitap')], [5.7, 7.4, 10, 0, 0, 5, 0]);
   assert.notEqual(i.id, '../x');
 });
 
@@ -56,4 +58,15 @@ test('katalog bilgileri denetlenir', () => {
   assert.deepEqual([ok.source, ok.kind, ok.cover, ok.tags], ['anilist:12', 'manhwa', 'https://a.test/k.jpg', ['Wuxia']]);
   const bad = normalizeItem({ type: 'kitap', title: 'A', source: 'x', kind: 'toString', cover: 'javascript:alert(1)', tags: 'x' });
   assert.deepEqual([bad.source, bad.kind, bad.cover, bad.tags], ['', '', '', []]);
+});
+
+test('şarkının küsuratlı puanı kuralların kabul ettiği alanda saklanır', () => {
+  const song = normalizeItem({ id: 'a', type: 'muzik', title: 'A', rating: 7.4, createdAt: 1 });
+  const { id, ...data } = { ...toDoc(song), id: 'a' };
+  assert.deepEqual([data.rating, data.progress, 'id' in toDoc(song)], [0, 7.4, false]);
+  assert.deepEqual(fromDoc(data, id), song);
+  assert.deepEqual([toDoc({ ...song, rating: 0 }).progress, fromDoc({ ...data, progress: null }, id).rating], [null, 0]);
+  assert.equal(fromDoc({ ...data, rating: 4, progress: null }, id).rating, 8);
+  const game = normalizeItem({ id: 'b', type: 'oyun', title: 'B', rating: 4, progress: 12.5, createdAt: 1 });
+  assert.deepEqual(fromDoc(toDoc(game), 'b'), game);
 });

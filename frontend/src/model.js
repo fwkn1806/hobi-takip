@@ -16,9 +16,12 @@ export const TYPES = {
   muzik: {
     slug: 'muzik', label: 'Müzik', plural: 'Müzikler', creator: 'Sanatçı',
     status: { planned: 'Dinlenecek', active: 'Dinliyorum', done: 'Dinledim' },
-    progress: null, total: null,
+    progress: null, total: null, best: 10,
   },
 };
+
+/** Verilebilecek en yüksek puan. Şarkılar 10 üzerinden küsuratlı, ötekiler 5 üzerinden tam puan alır. */
+export const bestOf = (type) => TYPES[type].best ?? 5;
 
 export const STATUSES = { active: 'Devam eden', planned: 'Sırada', dropped: 'Yarım kalan', done: 'Biten' };
 
@@ -52,7 +55,8 @@ export function normalizeItem(raw) {
   const type = TYPES[raw.type];
   const status = Object.hasOwn(type.status, raw.status) ? raw.status : 'planned';
   const createdAt = Number.isFinite(raw.createdAt) ? raw.createdAt : Date.now();
-  const rating = Math.round(Number(raw.rating));
+  const steps = type.best ? 10 : 1;
+  const rating = Math.round(Number(raw.rating) * steps) / steps;
   return {
     id: typeof raw.id === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(raw.id) ? raw.id : crypto.randomUUID(),
     type: raw.type,
@@ -60,7 +64,7 @@ export function normalizeItem(raw) {
     creator: text(raw.creator, 200),
     genre: text(raw.genre, 60),
     status,
-    rating: rating >= 0 && rating <= 5 ? rating : 0,
+    rating: rating >= 0 && rating <= bestOf(raw.type) ? rating : 0,
     progress: type.progress ? amount(raw.progress) : null,
     total: type.total ? amount(raw.total) : null,
     note: text(raw.note, 2000),
@@ -75,6 +79,18 @@ export function normalizeItem(raw) {
   };
 }
 
+/**
+ * Veritabanındaki biçim. Güvenlik kuralları rating alanında yalnızca 0-5 arası tam sayı kabul eder;
+ * şarkının küsuratlı puanı bu yüzden müzikte boş duran progress alanında saklanır.
+ */
+export function toDoc({ id, ...item }) {
+  return item.type === 'muzik' ? { ...item, rating: 0, progress: item.rating || null } : item;
+}
+/** Eski şarkı kayıtlarında puan 5 üzerindendi, 10 üzerine çevrilir. */
+export function fromDoc(data, id) {
+  return normalizeItem({ ...data, id, ...(data.type === 'muzik' && { rating: data.progress ?? data.rating * 2 }) });
+}
+
 export function filterItems(items, { type = 'all', status = 'all', query = '', sort = 'new' } = {}) {
   const q = foldText(query.trim());
   const out = items.filter((i) =>
@@ -85,7 +101,7 @@ export function filterItems(items, { type = 'all', status = 'all', query = '', s
   const sorts = {
     new: (a, b) => b.createdAt - a.createdAt || byTitle(a, b),
     title: byTitle,
-    rating: (a, b) => b.rating - a.rating || byTitle(a, b),
+    rating: (a, b) => b.rating / bestOf(b.type) - a.rating / bestOf(a.type) || byTitle(a, b),
   };
   return out.sort(sorts[sort] ?? sorts.new);
 }

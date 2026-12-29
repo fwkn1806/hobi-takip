@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeItem } from '../src/model.js';
-import { buildGalaxy, coverUrl, monthName, playlistIdOf, playlistIdsOf, songFrom, songId, songItem, topArtists, videoIdOf, videoOf, withPlaylist, yearsOf } from '../src/music-model.js';
+import { buildGalaxy, coverUrl, monthName, playlistIdOf, playlistIdsOf, readScore, songFrom, songId, songItem, topArtists, videoIdOf, videoOf, withPlaylist, yearsOf } from '../src/music-model.js';
 
 test('bağlantıdan şarkı ve liste numarası', () => {
   for (const link of ['https://music.youtube.com/watch?v=dQw4w9WgXcQ&si=abc', 'youtu.be/dQw4w9WgXcQ?t=3', ' https://www.youtube.com/shorts/dQw4w9WgXcQ ', 'https://m.youtube.com/watch?list=PL1&v=dQw4w9WgXcQ']) assert.equal(videoIdOf(link), 'dQw4w9WgXcQ', link);
@@ -74,4 +74,9 @@ test('birden fazla liste bağlantısı ayrılır', () => {
   for (const text of [`${a}\n${b}`, `${a}\r\n\r\n${b}\n`, `${a}, ${b}`, `${a}${b}`, `rock: ${a} pop: ${b}`, `${a} ${b} ${a}`]) assert.deepEqual(playlistIdsOf(text), ids, text);
   assert.deepEqual(playlistIdsOf(`${a}\nhttps://example.com/x\n${b}`), [ids[0], null, ids[1]]);
   assert.deepEqual(playlistIdsOf(''), []);
+});
+
+test('puan nokta ya da virgülle yazılır, 0-10 dışı kabul edilmez', () => {
+  assert.deepEqual(['5.7', '7,4', ' 10 ', '7.45', '8.', '', '0'].map(readScore), [5.7, 7.4, 10, 7.5, 8, 0, 0]);
+  assert.deepEqual(['11', '10.1', '57', '-3', 'iyi', '7.4.1'].map(readScore), Array(6).fill(null));
 });

@@ -1,6 +1,6 @@
 import './style.css';
 import { h, showDialog } from './dom.js';
-import { TYPES, STATUSES, normalizeItem, filterItems, today } from './model.js';
+import { TYPES, STATUSES, bestOf, normalizeItem, filterItems, today } from './model.js';
 import { computeStats, FINISHED, finishedYears } from './stats.js';
 import { timelineChart, genreChart, hideTip } from './charts.js';
 import { createStore } from './store.js';
@@ -127,7 +127,7 @@ function card(item) {
       pct !== null && h('span', { class: 'cover-progress' }, h('i', { style: `width:${pct}%` }))),
     h('span', { class: 'meta' },
       h('span', {}, detail),
-      item.rating > 0 && h('span', { class: 'stars', role: 'img', 'aria-label': `5 üzerinden ${item.rating}` }, `★ ${item.rating}`))));
+      item.rating > 0 && h('span', { class: 'stars', role: 'img', 'aria-label': `${bestOf(item.type)} üzerinden ${item.rating}` }, `★ ${item.rating}${item.type === 'muzik' ? ' / 10' : ''}`))));
 }
 
 function shelfView() {
@@ -344,12 +344,23 @@ const songActions = {
     if (song) toast(`“${song.title}” zaten galaksinde.`);
     return !!song;
   },
-  save(item, isNew) {
-    if (isNew) music?.arrive(item);
+  put(item) {
     // Çalma listesindeki şarkıya puan ya da not verilince kendi kaydı oluşur.
     state.items = state.items.some((i) => i.id === item.id) ? state.items.map((i) => (i.id === item.id ? item : i)) : [...state.items, item];
     render();
     save([item]);
+  },
+  rate(song) {
+    // Puanı geri alınan şarkı listedekiyle aynı kaldıysa ayrı kaydına gerek kalmaz.
+    const listed = !song.rating && !song.note && state.music?.songs?.find((s) => s.id === song.id);
+    if (!listed || ['title', 'creator', 'cover', 'createdAt'].some((k) => listed[k] !== song[k])) { songActions.put(normalizeItem({ ...song, updatedAt: Date.now() })); return; }
+    state.items = state.items.filter((i) => i.id !== song.id);
+    render();
+    store.remove(song.id).catch(fail);
+  },
+  save(item, isNew) {
+    if (isNew) music?.arrive(item);
+    songActions.put(item);
     if (!isNew) toast('Kaydedildi.');
     else if (route !== 'muzik') toast(`“${item.title}” galaksine eklendi.`);
   },

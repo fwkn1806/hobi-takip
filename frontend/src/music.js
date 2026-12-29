@@ -3,6 +3,7 @@ import '@fontsource-variable/sofia-sans-extra-condensed';
 import './music.css';
 import { h, showDialog } from './dom.js';
 import { artistKey, buildGalaxy, MAX_PLANETS, monthName, monthOf, topArtists, videoOf, yearsOf } from './music-model.js';
+import { scoreField } from './music-score.js';
 import { foldText } from './titles.js';
 
 const BASE = ['#ff8a5c', '#3fbf9f'];
@@ -18,7 +19,7 @@ const openLink = (song) => { const video = videoOf(song); return video ? `https:
 
 /**
  * Müzik sayfası: aylar yörünge, şarkılar gezegen. Bir kez kurulur, veri geldikçe update() çağrılır.
- * actions: { say, add(), edit(song), connect() }
+ * actions: { say, add(), edit(song), rate(song), connect() }
  */
 export function createMusic(actions) {
   let songs = [];
@@ -33,6 +34,7 @@ export function createMusic(actions) {
   let flat = false; // Üç boyutlu sahne açılamadıysa düz liste
   let building = false;
   let arriving = null;
+  let rated = null; // Kaydedilmeyi bekleyen puan
 
   /* ---------- Sayfanın parçaları ---------- */
   const place = h('div', { class: 'm-sky' });
@@ -55,14 +57,15 @@ export function createMusic(actions) {
   const songTitle = h('h2', {});
   const who = h('button', { type: 'button', class: 'm-who', onclick: () => { const artist = artistKey(open); shut(); go({ kind: 'web', artist }); } }, h('b', {}), h('span', {}));
   const when = h('span', {});
-  const mark = h('p', { class: 'm-mark' });
+  const score = scoreField({ onchange: rate });
+  const note = h('p', { class: 'm-note' });
   const listen = h('a', { class: 'm-btn main', target: '_blank', rel: 'noopener' }, 'YouTube Music’te aç');
   const step = (by) => { const l = line(); pick(l[(l.findIndex((s) => s.id === open.id) + by + l.length) % l.length]); };
   const prev = h('button', { type: 'button', class: 'm-btn', onclick: () => step(-1) }, 'Önceki');
   const next = h('button', { type: 'button', class: 'm-btn', onclick: () => step(1) }, 'Sonraki');
   const close = h('button', { type: 'button', class: 'm-btn', onclick: shut }, 'Kapat');
   const panel = h('section', { class: 'm-song', 'aria-live': 'polite' }, h('div', {}, face, songTitle, who,
-    h('p', { class: 'm-when' }, when, h('button', { type: 'button', class: 'm-link', onclick: () => actions.edit(open) }, 'Düzenle')), mark,
+    h('p', { class: 'm-when' }, when, h('button', { type: 'button', class: 'm-link', onclick: () => { keep(); actions.edit(open); } }, 'Düzenle')), score.el, note,
     h('div', { class: 'm-row' }, listen, prev, next, close)));
 
   const el = h('div', { class: 'galaxy' }, place, list,
@@ -146,6 +149,18 @@ export function createMusic(actions) {
     swap();
   }
 
+  /** Puan kısa bir süre bekletilir; ok tuşuyla art arda değişince her adım ayrı kaydedilmez. */
+  function rate(rating) {
+    clearTimeout(rated?.timer);
+    rated = { song: { ...open, rating }, timer: setTimeout(keep, 500) };
+  }
+  function keep() {
+    if (!rated) return;
+    const { song, timer } = rated;
+    clearTimeout(timer);
+    rated = null;
+    actions.rate(song);
+  }
   function fill(song) {
     open = song;
     songTitle.textContent = song.title;
@@ -156,13 +171,15 @@ export function createMusic(actions) {
     who.lastChild.textContent = n > 1 ? `${fmt.format(n)} şarkısını göster` : '';
     who.disabled = n < 2;
     when.textContent = `${date.format(song.createdAt)} günü ekledin.`;
-    mark.hidden = !song.rating && !song.note;
-    mark.replaceChildren(song.rating ? h('b', {}, `5 üzerinden ${song.rating}`) : '', song.rating && song.note ? ' · ' : '', song.note);
+    score.value = rated?.song.id === song.id ? rated.song.rating : song.rating;
+    note.hidden = !song.note;
+    note.textContent = song.note;
     listen.href = openLink(song);
     prev.disabled = next.disabled = line().length < 2;
     if (flat) { const video = videoOf(song); face.hidden = !video; if (video) face.firstChild.src = song.cover; }
   }
   function pick(song) {
+    keep();
     // Görünen dönemde olmayan şarkı aramadan açılabilir: önce onun yılına geçilir.
     if (!galaxy.songs.some((s) => s.song.id === song.id)) {
       if (!buildGalaxy(songs, { period, planets, must: song.id }).songs.some((s) => s.song.id === song.id)) period = String(new Date(song.createdAt).getFullYear());
@@ -181,6 +198,7 @@ export function createMusic(actions) {
   }
   function shut() {
     if (!open) return;
+    keep();
     open = null;
     world?.close();
     panel.classList.remove('on');
@@ -200,7 +218,7 @@ export function createMusic(actions) {
       const video = videoOf(s);
       out.push(h('button', { type: 'button', class: 'm-item', onclick: () => { into.closest('dialog')?.close(); pick(s); } },
         video ? h('img', { src: `https://i.ytimg.com/vi/${video}/mqdefault.jpg`, alt: '', width: 52, height: 52, loading: 'lazy' }) : h('i', {}, s.title.slice(0, 1).toLocaleUpperCase('tr')),
-        h('span', {}, h('b', {}, s.title), h('small', {}, s.creator))));
+        h('span', {}, h('b', {}, s.title), h('small', {}, s.creator)), s.rating > 0 && h('em', {}, String(s.rating))));
     }
     if (!hit.length) out.push(h('p', {}, songs.length ? `“${query.trim()}” bulunamadı. Sanatçının ya da şarkının adından bir parça yazmayı dene.` : 'Galaksinde henüz şarkı yok.'));
     if (hit.length > limit) out.push(h('button', { type: 'button', class: 'm-btn', onclick: () => rows(into, query, limit + PAGE, from) }, `${fmt.format(hit.length - limit)} şarkı daha`));
@@ -272,8 +290,9 @@ export function createMusic(actions) {
     if (!el.isConnected) world?.sleep();
   }
 
+  addEventListener('pagehide', keep);
   document.addEventListener('keydown', (e) => {
-    if (!el.isConnected || document.querySelector('dialog[open]') || e.target.matches('input, select, textarea')) return;
+    if (!el.isConnected || document.querySelector('dialog[open]') || (e.target.matches('input, select, textarea') && !(e.key === 'Escape' && panel.contains(e.target)))) return;
     const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (by) { e.preventDefault(); if (open) { if (line().length > 1) step(by); } else world?.turn(by); }
     if (e.key === 'Escape') { if (open) shut(); else if (view.kind !== 'all') go({ kind: 'all' }); }

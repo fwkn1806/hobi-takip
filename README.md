@@ -66,6 +66,7 @@ Oyun adları, kapakları ve etiketleri Steam'den, oyun süreleri [IGDB](https://
 - **Şarkı ekleme** (`music-form.js`): yapıştırılan YouTube ya da YouTube Music bağlantısının adı YouTube'un oEmbed adresinden gelir, anahtar istemez.
 - **Çalma listesi** (`backend/music/youtube.js`): "Liste dışı" bir listenin şarkıları ve eklendikleri gün her yayında yenilenir. Bu şarkılar veritabanına yazılmaz; `data/music.json` içinde Steam kitaplığı gibi şifreli durur, kilidini `HOBI_KODU` açar. Puan ya da not verilen şarkı kendi kaydını alır ve listeden çıkarılsa da kalır (`withPlaylist`, `music-model.js`).
 - Birden fazla liste bağlıysa hepsi aynı galakside birleşir; iki listede de olan şarkı ilk eklendiği günde durur. Okunamayan liste ötekileri durdurmaz, sırası bağlantı penceresinde yazar.
+- Şarkılar 10 üzerinden küsuratlı puan alır (`music-score.js`), manga ve oyunlar 5 üzerinden. Güvenlik kuralları `rating` alanında 0-5 arası tam sayı beklediği için şarkı puanı veritabanında `progress` alanında durur; çevirme `toDoc` ve `fromDoc` içindedir (`model.js`).
 - Şarkının YouTube numarası kaydın kapak adresinde durur, kayıt numarası da ondan üretilir. Aynı şarkı bu yüzden iki kez eklenemez.
 - Bir dönemde en çok 300 (telefonda 160) gezegen çizilir; kalabalık aylar en yenilerle kırpılır, hepsi **Ara** listesindedir. Halkalı gezegenler, en çok eklediğin beş sanatçıdan en az üç şarkısı olanlarındır.
 

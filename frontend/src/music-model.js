@@ -43,6 +43,14 @@ export function playlistIdsOf(text) {
   return ids.filter((id, n) => id === null || ids.indexOf(id) === n);
 }
 
+/** Yazılan puan: "7.4" ya da "7,4". Boş yazı 0 (puansız), 0-10 dışında kalan ya da sayı olmayan yazı null verir. */
+export function readScore(text) {
+  const clean = text.trim().replace(',', '.');
+  if (!clean) return 0;
+  const n = /^\d{1,2}(\.\d*)?$/.test(clean) ? Math.round(Number(clean) * 10) / 10 : 11;
+  return n <= 10 ? n : null;
+}
+
 /** Aynı şarkı elle de eklense listeden de gelse aynı kayıt numarasını alır, iki kez görünmez. */
 export const songId = (video) => `yt-${[...video].map((c) => c.charCodeAt(0).toString(16)).join('')}`;
 export const coverUrl = (video) => `https://i.ytimg.com/vi/${video}/hqdefault.jpg`;
