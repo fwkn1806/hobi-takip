@@ -445,7 +445,7 @@ function render() {
   if (!onMusic) music?.leave();
   if (onHome) {
     if (!home) {
-      home = createHome({ signIn, go, arrange });
+      home = createHome({ signIn, go, arrange, account: { save: exportData, load: importData, leave: () => store.signOut().catch(fail) } });
       home.el.classList.add('intro');
     }
     home.update({ user: state.user, items: state.items && everything() });

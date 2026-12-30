@@ -124,7 +124,7 @@ async function wipeTo(door, go) {
  * Giriş sayfası bir kez kurulur; veri geldikçe update() yalnızca yazıları değiştirir,
  * böylece sahne yarıda kesilip baştan oynamaz.
  */
-export function createHome({ signIn, go, arrange }) {
+export function createHome({ signIn, go, arrange, account }) {
   // İki kelimelik ad iki satıra bölünür.
   const nameOf = (type) => TYPES[type].label.split(' ').map((w) => h('span', {}, w[0].toLocaleUpperCase('tr') + w.slice(1), ' '));
   let current = { user: undefined, items: null };
@@ -158,6 +158,18 @@ export function createHome({ signIn, go, arrange }) {
     return type === 'oyun' ? [door, plate] : [door];
   });
 
+  const close = (run) => () => { document.getElementById('me-menu').hidePopover(); run(); };
+  const backup = h('button', { type: 'button', onclick: close(account.save) }, 'Yedek indir');
+  /** Hesap düğmesi: yedek ve çıkış onun menüsündedir. */
+  function me(user) {
+    const menu = h('div', { class: 'me-menu', id: 'me-menu', popover: 'auto' }, user.name && h('strong', {}, user.name),
+      backup,
+      h('button', { type: 'button', onclick: close(account.load) }, 'Yedek yükle'),
+      user.name && h('button', { type: 'button', onclick: close(account.leave) }, 'Çıkış yap'));
+    const face = h('button', { type: 'button', class: 'me', popovertarget: 'me-menu', 'aria-label': 'Hesabım' }, (user.name?.trim()[0] ?? 'H').toLocaleUpperCase('tr'));
+    return [face, menu];
+  }
+
   const side = h('div', { class: 'home-side' });
   const el = h('div', { class: 'home' },
     h('header', { class: 'home-bar' }, h('h1', {}, 'Hobi Takip'), side),
@@ -170,9 +182,10 @@ export function createHome({ signIn, go, arrange }) {
       if (user !== current.user || !side.childElementCount) {
         side.replaceChildren(...(user === undefined ? [] : user === null
           ? [h('button', { type: 'button', class: 'home-signin', onclick: signIn }, 'Google ile giriş yap')]
-          : [h('nav', { 'aria-label': 'Sayfalar' }, h('a', { href: '#raf' }, 'Tüm raf'), h('a', { href: '#istatistik' }, 'İstatistik'))]));
+          : me(user)));
       }
       current = { user, items };
+      backup.hidden = !items?.length;
       const games = (items ?? []).filter((i) => i.type === 'oyun');
       plate.hidden = games.length < 2;
       for (const type of Object.keys(TYPES)) {
@@ -182,7 +195,7 @@ export function createHome({ signIn, go, arrange }) {
           : !items ? TAGLINE[type]
           : type === 'muzik' && list.length ? `Son eklediğin: ${list[0].title}`
           : list[0]?.status === 'active' ? `${TYPES[type].status.active}: ${list[0].title}`
-          : list.length ? `Rafta ${fmt.format(list.length)} kayıt`
+          : list.length ? `${fmt.format(list.length)} kayıt`
           : 'Henüz kayıt yok, ilkini ekle';
       }
     },

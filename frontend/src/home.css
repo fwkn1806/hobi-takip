@@ -15,8 +15,11 @@ body.is-home { background: var(--night, #17263d); }
 .home-bar > * { pointer-events: auto; }
 .home-bar h1 { font-size: 1.15rem; }
 .home-side { margin-left: auto; color: #f5f3ee; }
-.home-side nav { gap: 24px; order: 0; width: auto; }
-.home-side nav a { color: inherit; font-weight: 600; padding: 10px 0; text-decoration: underline transparent; text-underline-offset: 6px; transition: text-decoration-color .15s ease; }
+.me { width: 44px; height: 44px; padding: 0; border: 2px solid #f7ecd6; border-radius: 50%; background: rgb(20 12 32 / .35); color: #f7ecd6; font-size: 1.05rem; font-weight: 700; line-height: 1; transition: transform .16s var(--ease-out), background-color .16s ease, color .16s ease; }
+.me:active { transform: scale(.95); } :is(.me, .me-menu button):focus-visible { outline: 3px solid #ffb27a; outline-offset: 3px; }
+.me-menu { position: fixed; inset: 78px clamp(20px, 2.6vw, 40px) auto auto; width: max-content; min-width: 190px; max-width: calc(100vw - 40px); margin: 0; padding: 8px; border: 0; border-radius: 14px; background: #fbeed3; color: #2b1c12; box-shadow: 0 14px 34px -8px rgb(8 4 14 / .7); }
+.me-menu strong { display: block; padding: 8px 12px 10px; font-size: .95rem; overflow-wrap: anywhere; }
+.me-menu button { display: block; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: inherit; font-weight: 600; text-align: left; } .me-menu button:focus-visible { outline-color: #a9330f; outline-offset: -3px; }
 .home-signin { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: #f7ecd6; color: #142b70; font-weight: 600; transition: transform .16s var(--ease-out); }
 .home-signin:active { transform: scale(.97); }
 
@@ -103,7 +106,7 @@ body.is-home { background: var(--night, #17263d); }
 
 /* Üzerine gelince her nesne kendi hareketini yapar */
 @media (hover: hover) and (pointer: fine) {
-  .home-side nav a:hover { text-decoration-color: currentColor; }
+  .me:hover { background: #f7ecd6; color: #251a35; } .me-menu button:hover { background: #f1d9ae; }
   .table-card { transition: transform .28s var(--ease-out); } .table-card-1 { transition-delay: 40ms; } .table-card-2 { transition-delay: 80ms; }
   .door-plate button:hover { background: #fff6e2; }
   .door:hover .table-card { transform: translateY(-7%); }
@@ -150,6 +153,7 @@ body.is-home { background: var(--night, #17263d); }
 /* Dikey ekran: kapılar üst üste */
 @media (max-aspect-ratio: 1/1) {
   .home { --table: min(60vw, 28dvh); --name: min(14.5vw, 9dvh); --floor: 20%; display: flex; flex-direction: column; }
+  .me-menu { inset: calc(62px + env(safe-area-inset-top)) 20px auto auto; }
   .home-bar { position: static; padding: calc(10px + env(safe-area-inset-top)) 20px 10px; background: #17263d; }
   .home-side { color: inherit; }
   .doors { flex: 1; height: auto; min-height: 0; grid-template: repeat(3, minmax(190px, 1fr)) / 1fr; }
@@ -167,7 +171,7 @@ body.is-home { background: var(--night, #17263d); }
 
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .home { --name: min(8.8vw, 13dvh); --table: min(32.4vw, 55dvh); }
-  .home-bar { padding-block: 12px; }
+  .home-bar { padding-block: 12px; } .me-menu { top: 62px; }
   .door-line { margin-top: .3em; font-size: .9rem; }
 }
 

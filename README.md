@@ -23,6 +23,7 @@ Her kapıda bir resim vardır (`home.js`, `home.css`). Resimler katmanlara ayrı
 - **Manga**: ay, dağlar, kılıcını bileyen usta, taşı tutan kol, kıvılcım ve atkı. Açılışta ay ustanın arkasından yükselir; el taşı kılıç boyunca iki kez iter, sonra kılıcın üstünden bir parıltı geçer.
 - **Video oyunu**: güneş, kart masasındaki oyuncu, atkı ve üç kart. Kartlardaki oyunlar masanın kenarındaki **Kartları seç** ile seçilir (`games-table.js`), yeri kaydın etiketinde `masa:0`, `masa:1`, `masa:2` diye durur. Seçilmeyen yere kendiliğinden gelir: ortaya oynadığın oyun, yanlara sonrakiler; oyun yoksa kart kapalı durur.
 - **Müzik**: avucunu açmış dinleyici ve atkısı. Avucunun üstünde küçük bir galaksi süzülür: ortadaki gezegen son eklenen şarkının kapağıdır, çevresinde ondan önceki dört şarkı döner, notalar yükselir.
+- **Hesap düğmesi**: sağ üstteki baş harf. Yedek indirme, yedek yükleme ve çıkış onun menüsündedir. Bütün kayıtların rafı (`#raf`) ve istatistik (`#istatistik`) girişte gösterilmez, adresle açılır.
 - **Atkılar** (`flutter.js`): resim dikey dilimlere bölünüp dalgalandırılır. Cihazda "hareketi azalt" açıksa her şey durur.
 
 ## Manga sayfası
