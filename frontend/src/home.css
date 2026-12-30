@@ -128,7 +128,7 @@ body.is-home { background: var(--night, #17263d); }
   .door-oyun .door-text { color: #2b0f07; }      /* açık turuncunun üstünde krem yazı okunmaz */
   /* Yazı üst köşede, gökyüzünün boş yerinde durur */
   .door-text { inset: 0 auto auto 0; width: calc(100vw - var(--o) * 1.16 - 28px); height: auto; padding: clamp(10px, 1.8dvh, 22px) 0 0 20px; } .door-kitap .door-text { width: min(64vw, calc(100vw - var(--a) * .44 - 6px)); }
-  .door-kitap .door-line { display: block; white-space: nowrap; margin-top: 0; }
+  .door-kitap .door-text { padding-top: clamp(3px, .9dvh, 14px); } .door-kitap .door-line { display: block; white-space: nowrap; margin-top: .42em; }      /* g'nin kuyruğu satıra değmez */
   .door-line { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
 }
 
