@@ -18,13 +18,15 @@ Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Ka
 
 ## Giriş sayfası
 
-Her kapıda bir resim vardır (`home.js`, `home.css`). Resimler katmanlara ayrılmıştır (`frontend/src/art/kapi-*.webp`; `-k` ile bitenler telefonlar içindir):
+Karakter seçme ekranı gibi çalışır (`home.js`, `home.css`): seçili hobi ekranı kaplar, adı karakterin arkasında dev harflerle durur, ötekiler altta küçük resimleriyle bekler. Küçük resimlere basarak, ok tuşlarıyla ya da telefonda parmakla kaydırarak geçilir; ekranı çapraz bir kesik açar. Karaktere ya da **… gir** düğmesine basınca hobinin sayfasına girilir. Son bakılan hobi o cihazda hatırlanır, sayfa onunla açılır.
 
-- **Manga**: ay, dağlar, kılıcını bileyen usta, taşı tutan kol, kıvılcım ve atkı. Açılışta ay ustanın arkasından yükselir; el taşı kılıç boyunca iki kez iter, sonra kılıcın üstünden bir parıltı geçer.
-- **Video oyunu**: güneş, kart masasındaki oyuncu, atkı ve üç kart. Kartlardaki oyunlar masanın kenarındaki **Kartları seç** ile seçilir (`games-table.js`), yeri kaydın etiketinde `masa:0`, `masa:1`, `masa:2` diye durur. Seçilmeyen yere kendiliğinden gelir: ortaya oynadığın oyun, yanlara sonrakiler; oyun yoksa kart kapalı durur.
-- **Müzik**: avucunu açmış dinleyici ve atkısı. Avucunun üstünde küçük bir galaksi süzülür: ortadaki gezegen son eklenen şarkının kapağıdır, çevresinde ondan önceki dört şarkı döner, notalar yükselir.
+Karakterler katmanlara ayrılmıştır (`frontend/src/art/kapi-*.webp`; `-k` ile bitenler küçük boydur, `kapi-yuz-*` seçim resimleridir). Seçili olmayanların resimleri sayfa açıldıktan sonra arkada yüklenir.
+
+- **Manga**: kılıcını bileyen usta, taşı tutan kol, kıvılcım ve atkı. El taşı kılıç boyunca iki kez iter, sonra kılıcın üstünden bir parıltı geçer. Altında okumakta olduğun en çok dört serinin kapağı durur; yoksa sıradakiler ya da son bitenler. Kapağa basınca o kayıt açılır.
+- **Video oyunu**: kart masasındaki oyuncu, atkı ve üç kart. Kartlardaki oyunlar masanın kenarındaki **Kartları seç** ile seçilir (`games-table.js`), yeri kaydın etiketinde `masa:0`, `masa:1`, `masa:2` diye durur. Seçilmeyen yere kendiliğinden gelir: ortaya oynadığın oyun, yanlara sonrakiler; oyun yoksa kart kapalı durur.
+- **Müzik**: avucunu açmış dinleyici ve atkısı. Avucunun üstünde küçük bir galaksi süzülür: ortadaki gezegen son eklenen şarkının kapağıdır, çevresinde ondan önceki dört şarkı döner, notalar yükselir. Son eklenen dört şarkıdan birine basınca galaksi o şarkıyla açılır.
 - **Hesap düğmesi**: sağ üstteki baş harf. Yedek indirme, yedek yükleme ve çıkış onun menüsündedir.
-- **Atkılar** (`flutter.js`): resim dikey dilimlere bölünüp dalgalandırılır. Cihazda "hareketi azalt" açıksa her şey durur.
+- **Atkılar** (`flutter.js`): resim dikey dilimlere bölünüp dalgalandırılır; yalnızca seçili olanınki çizilir. Cihazda "hareketi azalt" açıksa her şey durur.
 
 ## Manga sayfası
 

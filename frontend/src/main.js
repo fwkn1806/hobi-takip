@@ -9,7 +9,7 @@ import { loadMusic } from './music-data.js';
 import { withPlaylist } from './music-model.js';
 import { accountCode } from './games-data.js';
 import { openTablePicker } from './games-table.js';
-import { createHome } from './home.js';
+import { createHome, DOOR_COLOR } from './home.js';
 import { createManga, TABS } from './manga.js';
 import { openMangaForm } from './manga-form.js';
 import { createGames, GAME_TABS } from './games.js';
@@ -28,7 +28,7 @@ const state = {
   items: null,
   logs: [], // Okuma günlüğü kayıtları; rafta görünmez, yalnızca manga profilindeki takvimi besler
   music: null, // Çalma listesinden gelen şarkılar ve bağlantının durumu; yüklenene kadar null
-  type: 'kitap', // Açık sayfanın hobisi
+  type: 'kitap', // Açık sayfanın ya da girişte seçili duran hobi
 };
 let store;
 let code = ''; // Şifreli dosyaları açan hesap kodu
@@ -294,6 +294,15 @@ function readRoute() {
   return 'home';
 }
 
+/** Son bakılan hobi hatırlanır, giriş sayfası onunla açılır. */
+const LAST = 'hobi-takip:son-hobi';
+function remember(type) {
+  state.type = type;
+  try { localStorage.setItem(LAST, type); } catch { /* Depolama kapalıysa her seferinde ilk hobiyle açılır. */ }
+  document.body.style.setProperty('--night', DOOR_COLOR[type]);
+}
+try { if (Object.hasOwn(TYPES, localStorage.getItem(LAST) ?? '')) state.type = localStorage.getItem(LAST); } catch { /* yukarıdaki gibi */ }
+
 let mangaTab = 'kesfet';
 let gamesTab = '';
 let route = readRoute();
@@ -301,6 +310,7 @@ let home;
 let manga;
 let games;
 let music;
+let asked = null; // Girişte kapağına basılan şarkı; müzik sayfası gelince açılır
 // Sekmedeki simge açık sayfaya göre değişir.
 const tabIcon = document.querySelector('link[rel=icon]');
 const ICONS = { kitap: './icon-manga.svg', oyun: './icon-oyun.svg', muzik: './icon-muzik.svg' };
@@ -321,7 +331,7 @@ function render() {
   document.body.classList.toggle('is-manga', onManga);
   document.body.classList.toggle('is-oyun', onGames);
   document.body.classList.toggle('is-muzik', onMusic);
-  for (const [el, color] of themeColors) el.content = onGames ? '#120d0b' : onMusic ? '#05060a' : onManga ? '#0a111d' : onHome ? '#17263d' : color;
+  for (const [el, color] of themeColors) el.content = onGames ? '#120d0b' : onMusic ? '#05060a' : onManga ? '#0a111d' : onHome ? DOOR_COLOR[state.type] : color;
   const icon = (!onHome && ICONS[state.type]) || './icon.svg';
   if (tabIcon.getAttribute('href') !== icon) tabIcon.setAttribute('href', icon);
   if (!onManga) manga?.leave();
@@ -329,14 +339,20 @@ function render() {
   if (!onMusic) music?.leave();
   if (onHome) {
     if (!home) {
-      home = createHome({ signIn, go, arrange, account: { save: exportData, load: importData, leave: () => store.signOut().catch(fail) } });
+      home = createHome({
+        signIn, go, arrange,
+        onpick(type) { remember(type); for (const [el] of themeColors) el.content = DOOR_COLOR[type]; },
+        open: (item) => (item.type === 'muzik' ? (asked = item) : openForm(item)),
+        account: { save: exportData, load: importData, leave: () => store.signOut().catch(fail) },
+      });
       home.el.classList.add('intro');
     }
     home.update({ user: state.user, items: state.items && everything() });
-    if (!home.el.isConnected) app.replaceChildren(home.el);
+    if (!home.el.isConnected) { home.pick(state.type); app.replaceChildren(home.el); }
     return;
   }
   home?.el.classList.remove('intro');
+  remember(state.type);
   if (!state.user || !state.items) { app.replaceChildren(h('p', { class: 'boot' }, 'Yükleniyor…')); return; }
   if (onManga) {
     manga ??= createManga(mangaActions);
@@ -354,6 +370,7 @@ function render() {
     music ??= createMusic(songActions);
     if (!music.el.isConnected) app.replaceChildren(music.el);
     music.update(songsOnly(), state.music);
+    if (asked) { const song = songsOnly().find((s) => s.id === asked.id); asked = null; if (song) music.pick(song); }
   }
 }
 
