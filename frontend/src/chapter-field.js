@@ -28,7 +28,7 @@ export function chapterField({ value = '', last = null, free = false, onFree, la
     input.style.width = `${Math.max(2, input.value.length || 1) + 0.6}ch`;
     minus.disabled = now() <= 0;
     plus.disabled = last !== null && now() >= last;
-    of.textContent = last === null ? '. bölüm' : `/ ${fmt.format(last)}`;
+    of.textContent = last === null ? 'bölüm' : `/ ${fmt.format(last)}`;
     track.hidden = last === null;
     if (last !== null) fill.style.width = `${Math.min(100, (now() / last) * 100)}%`;
     const problem = state();

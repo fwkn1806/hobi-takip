@@ -228,7 +228,7 @@ export function createMine(actions) {
     front.replaceChildren(lead ? lantern(lead, actions, aspect()) : '');
     el.classList.toggle('has-lead', !!lead);
     const seen = filtering() ? list.filter(matches).length : part === 'all' ? list.length : size(part);
-    count.textContent = filtering() ? `${fmt.format(seen)} seri bulundu` : `${fmt.format(seen)} seri`;
+    count.textContent = `${fmt.format(seen)} seri`;
     const sections = PARTS.map(([s, , t]) => section(s, t, lead)).filter(Boolean);
     body.replaceChildren(...(sections.length ? sections : [h('p', { class: 'blank' }, 'Listende buna uyan bir seri yok. Bütün katalogda aramak için ', h('a', { href: '#manga/arsiv' }, 'Arşiv'), '’e geç.')]));
     // Son bölüme gelince +1 düğmesi kalkar; odak yanındaki düğmede kalsın.

@@ -103,10 +103,10 @@ export function openMangaForm(item, actions, title = '', { rate = false } = {}) 
     h('div', { class: 'entry-rest' },
       rating.el,
       h('label', { class: 'field' }, h('span', {}, 'Notum'), note),
-      item && h('details', {}, h('summary', {}, 'Adını, yazarını ve türünü düzenle'), about),
-      h('div', { class: 'entry-actions' },
-        item && h('button', { type: 'button', class: 'quiet remove', onclick: () => { dialog.close(); actions.remove(item); } }, 'Sil'),
-        h('button', { type: 'button', class: 'quiet', onclick: () => dialog.close() }, 'Vazgeç'), saveBtn)));
+      item && h('details', {}, h('summary', {}, 'Adını, yazarını ve türünü düzenle'), about)),
+    h('div', { class: 'entry-actions' },
+      item && h('button', { type: 'button', class: 'quiet remove', onclick: () => { dialog.close(); actions.remove(item); } }, 'Sil'),
+      h('button', { type: 'button', class: 'quiet', onclick: () => dialog.close() }, 'Vazgeç'), saveBtn));
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
