@@ -10,12 +10,13 @@ import { openMusicLinks } from './music-links.js';
 import { loadMusic } from './music-data.js';
 import { withPlaylist } from './music-model.js';
 import { accountCode } from './games-data.js';
+import { openTablePicker } from './games-table.js';
 import { createHome } from './home.js';
 import { createManga, TABS } from './manga.js';
 import { openMangaForm } from './manga-form.js';
 import { createGames, GAME_TABS } from './games.js';
 import { openGameForm } from './games-form.js';
-import { gameTags } from './games-model.js';
+import { gameTags, writeTable } from './games-model.js';
 import { lastChapter } from './latest.js';
 import { missingFields } from './catalog.js';
 import { addReading, isLog, mergeLog, readBetween, setDay } from './reading-log.js';
@@ -352,6 +353,12 @@ const gameActions = {
   },
 };
 
+/** Giriş sayfasındaki masanın kartlarını seçtirir. */
+const arrange = (items, ranked) => openTablePicker({ items, ranked, onsave(cards) {
+  gameActions.put(writeTable(state.items.filter((i) => i.type === 'oyun'), cards));
+  toast('Masan hazır.');
+} });
+
 /* ---------- Müzik sayfası ---------- */
 const songActions = {
   say: (message) => toast(message),
@@ -430,7 +437,7 @@ function render() {
   document.body.classList.toggle('is-manga', onManga);
   document.body.classList.toggle('is-oyun', onGames);
   document.body.classList.toggle('is-muzik', onMusic);
-  for (const [el, color] of themeColors) el.content = onGames ? '#120d0b' : onMusic ? '#05060a' : onManga ? '#0a111d' : onHome ? '#22355f' : color;
+  for (const [el, color] of themeColors) el.content = onGames ? '#120d0b' : onMusic ? '#05060a' : onManga ? '#0a111d' : onHome ? '#17263d' : color;
   const icon = (!onHome && route !== 'istatistik' && ICONS[state.type]) || './icon.svg';
   if (tabIcon.getAttribute('href') !== icon) tabIcon.setAttribute('href', icon);
   if (!onManga) manga?.leave();
@@ -438,7 +445,7 @@ function render() {
   if (!onMusic) music?.leave();
   if (onHome) {
     if (!home) {
-      home = createHome({ signIn, go });
+      home = createHome({ signIn, go, arrange });
       home.el.classList.add('intro');
     }
     home.update({ user: state.user, items: state.items && everything() });

@@ -21,8 +21,8 @@ export const isEndless = (item) => item.tags.includes(ENDLESS);
 export const platformOf = (item) => Object.keys(PLATFORMS).find((p) => item.tags.includes(p)) ?? (item.source.startsWith('steam:') ? 'steam' : '');
 export const steamId = (item) => (item.source.startsWith('steam:') ? Number(item.source.slice(6)) : null);
 
-/** Kaydın etiketlerini yeni yer ve son bilgisiyle yazar; vitrindeki yerine dokunmaz. */
-export const gameTags = ({ platform, endless, tags = [] }) => [platform, endless && ENDLESS, ...tags.filter((t) => t.startsWith(SHELF))].filter(Boolean);
+/** Kaydın etiketlerini yeni yer ve son bilgisiyle yazar; vitrindeki ve masadaki yerine dokunmaz. */
+export const gameTags = ({ platform, endless, tags = [] }) => [platform, endless && ENDLESS, ...tags.filter((t) => t.startsWith(SHELF) || t.startsWith(TABLE))].filter(Boolean);
 
 /** Kartın seviyesi (0-6). */
 export const levelOf = (hours) => TIERS.findLastIndex((t) => hours >= t.from);
@@ -75,6 +75,26 @@ export function writeShelf(items, { cards, light, scene, title }) {
     const n = place.get(item.id);
     const tags = n ? [...rest, `${SHELF}${n};${light};${scene ? 1 : 0};${shelfTitle(title)}`] : rest;
     return tags.join('|') === item.tags.join('|') ? [] : [{ ...item, tags }];
+  });
+}
+
+/* ---------- Masa ---------- */
+const TABLE = 'masa:';
+/** Giriş sayfasındaki masaya seçilen üç oyun, soldan sağa; seçilmeyen yer null. Yeri karta "masa:0", "masa:1", "masa:2" diye yazılır. */
+export const readTable = (items) => [0, 1, 2].map((n) => items.find((i) => i.tags.includes(TABLE + n)) ?? null);
+/** Boş yerlere sıradaki oyunları koyar; önce orta dolar. */
+export function fillTable(chosen, ranked) {
+  const cards = [...chosen];
+  const rest = ranked.filter((i) => !chosen.some((c) => c?.id === i.id));
+  for (const n of [1, 0, 2]) cards[n] ??= rest.shift() ?? null;
+  return cards;
+}
+/** Seçimi kartlara yazar; yalnızca etiketi değişen kayıtları döndürür. */
+export function writeTable(items, cards) {
+  return items.flatMap((item) => {
+    const n = cards.findIndex((c) => c?.id === item.id);
+    const tags = [...item.tags.filter((t) => !t.startsWith(TABLE)), ...(n >= 0 ? [TABLE + n] : [])];
+    return tags.length === item.tags.length && tags.every((t) => item.tags.includes(t)) ? [] : [{ ...item, tags }];
   });
 }
 

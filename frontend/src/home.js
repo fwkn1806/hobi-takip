@@ -7,6 +7,7 @@ import { h } from './dom.js';
 import { TYPES } from './model.js';
 import { flutter } from './flutter.js';
 import { BACK, picture } from './games-card.js';
+import { fillTable, readTable } from './games-model.js';
 import { coverUrl, videoOf } from './music-model.js';
 
 const fmt = new Intl.NumberFormat('tr-TR');
@@ -43,7 +44,7 @@ function manga() {
   };
 }
 
-/** Kart masasındaki oyuncu: önündeki üç kartta ortada oynadığın oyun, yanlarda sonrakiler durur. Oyunu olmayan kart kapalıdır. */
+/** Kart masasındaki oyuncu: önündeki üç kartta seçtiğin oyunlar durur, seçmediysen ortaya oynadığın, yanlara sonrakiler gelir. Oyunu olmayan kart kapalıdır. */
 function gamer() {
   const scarf = flutter(art(small.matches ? 'atki-3-k' : 'atki-3'), { pin: 'right', reach: .075, hold: .2, beat: 2.9 });
   scarf.el.className = 'layer scarf-oyuncu';
@@ -52,10 +53,11 @@ function gamer() {
   return {
     el: h('span', { class: 'scene scene-oyuncu', 'aria-hidden': 'true' }, layer('gunes', 686),
       h('span', { class: 'gamer' }, scarf.el, layer('masa'), cards)),
-    update(list) {
+    update(list, games) {
       scarf.start();
+      const table = fillTable(readTable(games), list);
       cards.forEach((card, n) => {
-        const item = list[[1, 0, 2][n]];
+        const item = table[n];
         const face = item ? `${item.cover}|${item.title}` : 'sirt';
         if (shown[n] === face) return;
         shown[n] = face;
@@ -113,16 +115,18 @@ async function wipeTo(door, go) {
  * Giriş sayfası bir kez kurulur; veri geldikçe update() yalnızca yazıları değiştirir,
  * böylece sahne yarıda kesilip baştan oynamaz.
  */
-export function createHome({ signIn, go }) {
+export function createHome({ signIn, go, arrange }) {
   // İki kelimelik ad iki satıra bölünür.
   const nameOf = (type) => TYPES[type].label.split(' ').map((w) => h('span', {}, w[0].toLocaleUpperCase('tr') + w.slice(1), ' '));
   let current = { user: undefined, items: null };
   const objects = { kitap: manga(), oyun: gamer(), muzik: listener() };
   const lines = {};
 
-  const doors = Object.keys(TYPES).map((type) => {
+  // Kapı bir bağlantı olduğu için düğme içinde değil, üstünde durur.
+  const plate = h('span', { class: 'door-plate', hidden: true }, h('button', { type: 'button', onclick: () => { const games = current.items.filter((i) => i.type === 'oyun'); arrange(games, featured(games, 'oyun')); } }, 'Kartları seç'));
+  const doors = Object.keys(TYPES).flatMap((type) => {
     lines[type] = h('span', { class: 'door-line' });
-    return h('a', {
+    const door = h('a', {
       class: `door door-${type}`, href: `#${TYPES[type].slug}`,
       async onclick(e) {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -142,6 +146,7 @@ export function createHome({ signIn, go }) {
     },
     objects[type].el,
     h('span', { class: 'door-text' }, h('span', { class: 'door-name' }, nameOf(type)), lines[type]));
+    return type === 'oyun' ? [door, plate] : [door];
   });
 
   const side = h('div', { class: 'home-side' });
@@ -159,9 +164,11 @@ export function createHome({ signIn, go }) {
           : [h('nav', { 'aria-label': 'Sayfalar' }, h('a', { href: '#raf' }, 'Tüm raf'), h('a', { href: '#istatistik' }, 'İstatistik'))]));
       }
       current = { user, items };
+      const games = (items ?? []).filter((i) => i.type === 'oyun');
+      plate.hidden = games.length < 2;
       for (const type of Object.keys(TYPES)) {
         const list = featured(items ?? [], type);
-        objects[type].update(list);
+        objects[type].update(list, games);
         lines[type].textContent = !known ? '\u00a0'
           : !items ? TAGLINE[type]
           : type === 'muzik' && list.length ? `Son eklediğin: ${list[0].title}`

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeItem } from '../src/model.js';
 import { ownStories } from '../src/games-news.js';
-import { gameTags, isEndless, levelOf, libraryParts, mentions, nextTier, platformOf, playerStats, readShelf, searchGames, steamLink, storyOf, syncHours, writeShelf } from '../src/games-model.js';
+import { fillTable, gameTags, isEndless, levelOf, libraryParts, mentions, nextTier, platformOf, playerStats, readShelf, readTable, searchGames, steamLink, storyOf, syncHours, writeShelf, writeTable } from '../src/games-model.js';
 import { accountCode, steamCover } from '../src/games-data.js';
 import { open, seal } from '../src/lock.js';
 
@@ -39,6 +39,22 @@ test('vitrin seçilmediyse en çok oynananları gösterir, seçilince kartlarda 
   // Kartı düzenlemek vitrindeki yerini bozmaz, vitrini boşaltmak etiketleri siler.
   assert.ok(gameTags({ platform: 'steam', endless: true, tags: saved[2].tags }).some((t) => t.startsWith('vitrin:1;')));
   assert.equal(readShelf(put(saved, { ...shelf, cards: [] })).chosen, false);
+});
+
+test('masaya seçilen oyunlar yerinde durur, boş yerlere sıradakiler gelir', () => {
+  const items = [0, 1, 2, 3, 4].map((i) => game({ id: `k${i}`, title: `Oyun ${i}`, tags: ['steam', 'vitrin:1;kor;1;Vitrinim'] }));
+  const ids = (cards) => cards.map((c) => c?.id ?? null);
+  const put = (list, cards) => { const changed = new Map(writeTable(list, cards).map((i) => [i.id, normalizeItem(i)])); return list.map((i) => changed.get(i.id) ?? i); };
+  assert.deepEqual(ids(fillTable(readTable(items), items)), ['k1', 'k0', 'k2']); // Seçim yoksa ortada ilk oyun.
+  const saved = put(items, [null, items[3], items[0]]);
+  assert.deepEqual(ids(readTable(saved)), [null, 'k3', 'k0']);
+  assert.deepEqual(ids(fillTable(readTable(saved), saved)), ['k1', 'k3', 'k0']); // Masadaki oyun ikinci kez gelmez.
+  assert.deepEqual(writeTable(saved, readTable(saved)), []); // Değişmeyen masa yeniden yazılmaz.
+  // Yer değiştirmek eski yeri siler; kartı düzenlemek masadaki ve vitrindeki yerini bozmaz.
+  const moved = put(saved, [saved[3], null, null]);
+  assert.deepEqual([ids(readTable(moved)), moved[3].tags.filter((t) => t.startsWith('masa:'))], [['k3', null, null], ['masa:0']]);
+  assert.deepEqual(gameTags({ platform: 'steam', tags: moved[3].tags }), ['steam', 'vitrin:1;kor;1;Vitrinim', 'masa:0']);
+  assert.deepEqual(ids(fillTable(readTable(put(moved, [null, null, null])), [items[4]])), [null, 'k4', null]);
 });
 
 test('oyuncu sayıları kitaplıkla kartları iki kez saymaz', () => {
