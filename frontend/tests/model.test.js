@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterItems, fromDoc, isDate, normalizeItem, toDoc, today } from '../src/model.js';
+import { fromDoc, isDate, normalizeItem, toDoc, today } from '../src/model.js';
 
 test('geçersiz kayıtlar reddedilir', () => {
   for (const bad of [null, 'x', {}, { type: 'film', title: 'A' }, { type: 'toString', title: 'A' }, { type: 'kitap', title: '  ' }]) {
@@ -31,21 +31,6 @@ test('tarihler', () => {
   assert.equal(isDate('2026-02-30'), false);
   assert.equal(isDate('2028-02-29'), true);
   assert.equal(today(new Date(2026, 0, 5, 0, 30)), '2026-01-05');
-});
-
-test('arama Türkçe harflere uyar, filtre ve sıralama çalışır', () => {
-  const items = [
-    normalizeItem({ type: 'kitap', title: 'İnce Memed', rating: 4, createdAt: 1 }),
-    normalizeItem({ type: 'oyun', title: 'Celeste', rating: 5, createdAt: 2 }),
-    normalizeItem({ type: 'kitap', title: 'Çalıkuşu', rating: 3, createdAt: 3 }),
-  ];
-  const names = (o) => filterItems(items, o).map((i) => i.title);
-  assert.deepEqual(names({ query: 'ince' }), ['İnce Memed']);
-  assert.deepEqual(names({ type: 'kitap' }), ['Çalıkuşu', 'İnce Memed']);
-  assert.deepEqual(filterItems([normalizeItem({ type: 'kitap', title: 'Infinite Mage' })], { query: 'infinite' }).length, 1);
-  assert.deepEqual(names({ query: 'CALIKUSU' }), ['Çalıkuşu']);
-  assert.deepEqual(names({ sort: 'title' }), ['Celeste', 'Çalıkuşu', 'İnce Memed']);
-  assert.deepEqual(names({ sort: 'rating' }), ['Celeste', 'İnce Memed', 'Çalıkuşu']);
 });
 
 test('yarım bırakma yalnızca mangada var, eski kaydın son okuma tarihi eklenme tarihidir', () => {

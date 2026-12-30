@@ -1,22 +1,20 @@
-import { foldText } from './titles.js';
-
 // Anahtarlar (kitap, oyun, muzik) veritabanında ve güvenlik kurallarında kayıtlı iç adlardır;
 // ekranda görünen ad label, adres çubuğundaki ad slug alanındadır. "kitap" bugün mangayı tutar.
 export const TYPES = {
   kitap: {
-    slug: 'manga', label: 'Manga', plural: 'Mangalar', creator: 'Yazar veya çizer',
+    slug: 'manga', label: 'Manga',
     status: { planned: 'Okunacak', active: 'Okuyorum', done: 'Okudum', dropped: 'Yarım bıraktım' },
-    progress: 'Kaldığım bölüm', total: 'Toplam bölüm',
+    progress: true, total: true,
   },
   oyun: {
-    slug: 'video-oyunu', label: 'Video oyunu', plural: 'Video oyunları', creator: 'Yapımcı veya platform',
+    slug: 'video-oyunu', label: 'Video oyunu',
     status: { planned: 'Oynanacak', active: 'Oynuyorum', done: 'Bitirdim' },
-    progress: 'Oynama süresi (saat)', total: 'Oyunun süresi (saat)',
+    progress: true, total: true,
   },
   muzik: {
-    slug: 'muzik', label: 'Müzik', plural: 'Müzikler', creator: 'Sanatçı',
+    slug: 'muzik', label: 'Müzik',
     status: { planned: 'Dinlenecek', active: 'Dinliyorum', done: 'Dinledim' },
-    progress: null, total: null,
+    progress: false, total: false,
   },
 };
 
@@ -25,7 +23,6 @@ export const ASPECTS = ['Hikâye', 'Çizim', 'Karakterler', 'Dövüşler', 'Evre
 // Puanı scores dizisiyle duran hobiler ve ayrıntı sayıları. Oyunun ayrıntısı yoktur, dizisi boştur.
 const DETAILS = { kitap: ASPECTS.length, oyun: 0 };
 
-export const STATUSES = { active: 'Devam eden', planned: 'Sırada', dropped: 'Yarım kalan', done: 'Biten' };
 
 /** Çizgi roman çeşitleri: Kore, Çin ve Japon. */
 export const KINDS = { manhwa: 'Manhwa', manhua: 'Manhua', manga: 'Manga' };
@@ -106,19 +103,4 @@ export function fromDoc(data, id) {
   if (!own) return normalizeItem({ ...data, id });
   const [rating, ...scores] = own.slice(SCORED.length).split(';');
   return normalizeItem({ ...data, id, rating, scores, tags: data.tags.filter((t) => t !== own) });
-}
-
-export function filterItems(items, { type = 'all', status = 'all', query = '', sort = 'new' } = {}) {
-  const q = foldText(query.trim());
-  const out = items.filter((i) =>
-    (type === 'all' || i.type === type) &&
-    (status === 'all' || i.status === status) &&
-    (!q || foldText(`${i.title} ${i.creator} ${i.genre}`).includes(q)));
-  const byTitle = (a, b) => a.title.localeCompare(b.title, 'tr');
-  const sorts = {
-    new: (a, b) => b.createdAt - a.createdAt || byTitle(a, b),
-    title: byTitle,
-    rating: (a, b) => b.rating - a.rating || byTitle(a, b),
-  };
-  return out.sort(sorts[sort] ?? sorts.new);
 }

@@ -23,7 +23,7 @@ body.is-muzik { color-scheme: dark; background: #05060a; overflow: hidden; overs
 .m-say, .m-names, .m-rail, .m-top a, .m-song > div { text-shadow: 0 0 3px #05060ad9, 0 0 14px #05060ae6, 0 0 30px #05060acc; }
 .m-btn { text-shadow: none; }
 .m-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
-.m-top a { margin-right: auto; padding: 11px 0; color: inherit; font-weight: 600; text-decoration: none; }
+.m-top a { margin-right: auto; padding: 11px 0 13px; color: inherit; font-weight: 600; text-decoration: none; }
 :is(.galaxy, .m-dialog) .m-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border-radius: 999px; font-weight: 700; background: #15171fd9; box-shadow: inset 0 0 0 1.5px #ffffff8c; text-decoration: none; color: inherit; }
 :is(.galaxy, .m-dialog) .m-btn.main { background: var(--ink-m); color: #0b0c10; box-shadow: none; }
 :is(.galaxy, .m-dialog) .m-btn:disabled { opacity: .45; cursor: default; }

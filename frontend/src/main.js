@@ -1,8 +1,6 @@
 import './style.css';
 import { h, showDialog } from './dom.js';
-import { TYPES, STATUSES, normalizeItem, filterItems, today } from './model.js';
-import { computeStats, FINISHED, finishedYears } from './stats.js';
-import { timelineChart, genreChart, hideTip } from './charts.js';
+import { TYPES, normalizeItem, today } from './model.js';
 import { createStore } from './store.js';
 import { createMusic } from './music.js';
 import { openSongForm } from './music-form.js';
@@ -30,7 +28,7 @@ const state = {
   items: null,
   logs: [], // Okuma günlüğü kayıtları; rafta görünmez, yalnızca manga profilindeki takvimi besler
   music: null, // Çalma listesinden gelen şarkılar ve bağlantının durumu; yüklenene kadar null
-  type: 'all', status: 'all', query: '', sort: 'new', period: 'all',
+  type: 'kitap', // Açık sayfanın hobisi
 };
 let store;
 let code = ''; // Şifreli dosyaları açan hesap kodu
@@ -76,7 +74,7 @@ const ownForm = {
   remove: (item) => removeItem(item),
 };
 /** Kaydı açar. Her hobinin kendi penceresi vardır. */
-function openForm(item, type = item?.type ?? (state.type === 'all' ? 'kitap' : state.type), title = '') {
+function openForm(item, type = item?.type ?? state.type, title = '') {
   if (type === 'kitap') openMangaForm(item, item ? ownForm : { ...ownForm, swap: (next, name) => openForm(undefined, next, name) }, title);
   else if (type === 'oyun') openGameForm(item, ownForm, { title });
   else openSongForm(item, songActions, { title });
@@ -109,118 +107,6 @@ function importData() {
     }
   });
   input.click();
-}
-
-/* ---------- Raf ---------- */
-function shade(title) {
-  let n = 0;
-  for (const c of title) n = (n * 31 + c.codePointAt(0)) >>> 0;
-  return n % 4;
-}
-
-function card(item) {
-  const t = TYPES[item.type];
-  const pct = item.status === 'active' && item.total ? Math.min(100, Math.round(((item.progress ?? 0) / item.total) * 100)) : null;
-  let detail = t.status[item.status];
-  if (pct !== null) detail += `, %${pct}`;
-  else if (item.type === 'oyun' && item.progress) detail = `${fmt.format(item.progress)} saat`;
-  else if (item.type === 'kitap' && item.status === 'active' && item.progress) detail = `${item.progress}. bölüm`;
-  return h('li', {}, h('button', { type: 'button', class: 'item', onclick: () => openForm(item) },
-    h('span', { class: `cover c-${item.type} s-${shade(item.title)}` },
-      h('span', { class: 'cover-title' }, item.title),
-      h('span', { class: 'cover-by' }, item.creator),
-      pct !== null && h('span', { class: 'cover-progress' }, h('i', { style: `width:${pct}%` }))),
-    h('span', { class: 'meta' },
-      h('span', {}, detail),
-      item.rating > 0 && h('span', { class: 'stars', role: 'img', 'aria-label': `10 üzerinden ${item.rating}` }, `★ ${item.rating} / 10`))));
-}
-
-function shelfView() {
-  const results = h('div', {});
-  const pills = (name, options) => h('div', { class: 'pills', role: 'group', 'aria-label': name === 'type' ? 'Hobi' : 'Durum' },
-    options.map(([v, label]) => h('button', {
-      type: 'button', 'aria-pressed': String(state[name] === v),
-      onclick: (e) => {
-        state[name] = v;
-        // Kendi sayfası olan hobi rafta yalnızca süzülür, adres rafta kalır.
-        if (name === 'type') history.replaceState(null, '', '#raf');
-        for (const b of e.currentTarget.parentElement.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
-        draw();
-      },
-    }, label)));
-
-  function draw() {
-    const all = everything();
-    const list = filterItems(all, state);
-    if (!all.length) {
-      results.replaceChildren(h('div', { class: 'empty' },
-        h('h2', {}, 'Rafın boş'),
-        h('p', {}, 'Okuduğun bir mangayı, oynadığın bir video oyununu veya sevdiğin bir şarkıyı ekleyerek başla.'),
-        h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'İlk kaydı ekle')));
-    } else if (!list.length) {
-      const untouched = state.type !== 'all' && !all.some((i) => i.type === state.type);
-      results.replaceChildren(h('div', { class: 'empty' },
-        h('p', {}, untouched ? 'Bu hobide henüz kayıt yok.' : 'Bu filtrelere uyan kayıt yok.'),
-        untouched && h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'İlk kaydı ekle')));
-    } else if (state.status === 'all') {
-      results.replaceChildren(...Object.entries(STATUSES).flatMap(([s, label]) => {
-        const group = list.filter((i) => i.status === s);
-        return group.length ? [h('section', {}, h('h2', {}, label, h('small', {}, ` ${group.length}`)), h('ul', { class: 'shelf' }, group.map(card)))] : [];
-      }));
-    } else {
-      results.replaceChildren(h('ul', { class: 'shelf' }, list.map(card)));
-    }
-  }
-  draw();
-
-  const sort = h('select', { 'aria-label': 'Sıralama', onchange: (e) => { state.sort = e.target.value; draw(); } },
-    [['new', 'Son eklenen'], ['title', 'Ada göre'], ['rating', 'Puana göre']]
-      .map(([v, l]) => h('option', { value: v, selected: state.sort === v }, l)));
-
-  return h('main', {},
-    everything().length > 0 && h('div', { class: 'filters' },
-      pills('type', [['all', 'Hepsi'], ...Object.entries(TYPES).map(([k, t]) => [k, t.plural])]),
-      pills('status', [['all', 'Tüm durumlar'], ...Object.entries(STATUSES)]),
-      h('div', { class: 'find' },
-        h('input', { type: 'search', placeholder: 'Ad, kişi veya tür ara', 'aria-label': 'Ara', value: state.query, oninput: (e) => { state.query = e.target.value; draw(); } }),
-        sort)),
-    results);
-}
-
-/* ---------- İstatistik ---------- */
-function statsView() {
-  const years = finishedYears(everything());
-  if (state.period !== 'all' && !years.includes(state.period)) state.period = 'all';
-  const s = computeStats(everything(), state.period);
-  const tile = (value, label) => h('div', { class: 'tile' }, h('dt', {}, label), h('dd', {}, value));
-
-  const select = h('select', { id: 'period', onchange: (e) => { state.period = e.target.value; render(); document.getElementById('period')?.focus(); } },
-    [['all', 'Tüm zamanlar'], ...years.map((y) => [y, y])].map(([v, l]) => h('option', { value: v, selected: v === state.period }, l)));
-
-  if (!s.total && !s.counts.muzik) {
-    return h('main', {}, h('div', { class: 'empty' },
-      h('h2', {}, 'Henüz istatistik yok'),
-      h('p', {}, 'Bir manga ya da oyun bitirdiğinde, galaksine şarkı eklediğinde istatistikler burada görünür.')));
-  }
-
-  const width = Math.max(280, Math.min(app.clientWidth, 1080) - (innerWidth < 640 ? 64 : 96));
-  return h('main', { class: 'stats' },
-    h('label', { class: 'period' }, h('span', {}, 'Dönem'), select),
-    h('dl', { class: 'tiles' },
-      tile(fmt.format(s.counts.kitap), 'Okunan manga'),
-      tile(fmt.format(s.counts.oyun), 'Bitirilen video oyunu'),
-      tile(fmt.format(s.counts.muzik), 'Eklenen şarkı'),
-      tile(fmt.format(s.chapters), 'Okunan bölüm'),
-      tile(fmt.format(s.hours), 'Biten oyunlarda saat'),
-      tile(s.avgRating === null ? '–' : s.avgRating.toFixed(1).replace('.0', ''), 'Ortalama puan (10 üzerinden)')),
-    s.total > 0 && s.timeline.length > 0 && h('section', { class: 'panel' },
-      h('h2', {}, state.period === 'all' ? 'Yıllara göre bitenler' : `${state.period} yılında aylara göre bitenler`),
-      timelineChart(s.timeline, width, FINISHED, 'Zamana göre biten kayıtlar'),
-      s.undated > 0 && h('p', { class: 'hint' }, `Bitiş tarihi olmayan ${s.undated} kayıt bu grafikte yer almıyor.`)),
-    s.counts.muzik > 0 && h('section', { class: 'panel' },
-      h('h2', {}, state.period === 'all' ? 'Yıllara göre eklediğin şarkılar' : `${state.period} yılında aylara göre eklediğin şarkılar`),
-      timelineChart(s.songs, width, ['muzik'], 'Zamana göre eklenen şarkılar')),
-    s.genres.length > 0 && h('section', { class: 'panel' }, h('h2', {}, 'En çok bitirdiğin türler'), genreChart(s.genres)));
 }
 
 /* ---------- Sayfa ---------- */
@@ -399,14 +285,13 @@ function readRoute() {
   const [name, sub] = location.hash.slice(1).split('/');
   const type = Object.keys(TYPES).find((k) => TYPES[k].slug === name);
   if (type) state.type = type;
-  else if (name === 'raf') state.type = 'all';
   if (type === 'kitap') {
     mangaTab = sub === 'seriler' ? 'arsiv' : Object.hasOwn(TABS, sub ?? '') ? sub : 'kesfet'; // Arşivin eski adresi de açılır.
     return 'manga';
   }
   if (type === 'oyun') { gamesTab = Object.hasOwn(GAME_TABS, sub ?? '') ? sub ?? '' : ''; return 'oyun'; }
   if (type === 'muzik') return 'muzik';
-  return name === 'raf' ? 'raf' : name === 'istatistik' ? name : 'home';
+  return 'home';
 }
 
 let mangaTab = 'kesfet';
@@ -428,7 +313,6 @@ function songsOnly() {
 const themeColors = [...document.querySelectorAll('meta[name=theme-color]')].map((el) => [el, el.content]);
 
 function render() {
-  hideTip();
   const onHome = route === 'home' || state.user === null;
   const onManga = !onHome && route === 'manga';
   const onGames = !onHome && route === 'oyun';
@@ -438,7 +322,7 @@ function render() {
   document.body.classList.toggle('is-oyun', onGames);
   document.body.classList.toggle('is-muzik', onMusic);
   for (const [el, color] of themeColors) el.content = onGames ? '#120d0b' : onMusic ? '#05060a' : onManga ? '#0a111d' : onHome ? '#17263d' : color;
-  const icon = (!onHome && route !== 'istatistik' && ICONS[state.type]) || './icon.svg';
+  const icon = (!onHome && ICONS[state.type]) || './icon.svg';
   if (tabIcon.getAttribute('href') !== icon) tabIcon.setAttribute('href', icon);
   if (!onManga) manga?.leave();
   if (!onGames) games?.leave();
@@ -470,42 +354,10 @@ function render() {
     music ??= createMusic(songActions);
     if (!music.el.isConnected) app.replaceChildren(music.el);
     music.update(songsOnly(), state.music);
-    return;
-  }
-  const onStats = route === 'istatistik';
-  const tab = (href, label, on) => h('a', { href, 'aria-current': on ? 'page' : null, onclick: () => { if (location.hash === href) navigate(); } }, label);
-  // Arama kutusunda yazarken veri gelirse odak kaybolmasın.
-  const active = document.activeElement;
-  const caret = active?.type === 'search' ? active.selectionStart : null;
-
-  app.replaceChildren(
-    h('header', {},
-      h('h1', {}, h('a', { href: '#' }, h('img', { src: './icon.svg', alt: '', width: 28, height: 28 }), 'Hobi Takip')),
-      h('nav', { 'aria-label': 'Sayfalar' }, tab('#', 'Giriş', false), tab('#raf', 'Rafım', !onStats), tab('#istatistik', 'İstatistik', onStats)),
-      h('button', { type: 'button', class: 'primary', onclick: () => openForm() }, 'Kayıt ekle')),
-    store.mode === 'local' ? h('p', { class: 'notice' }, 'Deneme modu: kayıtlar yalnızca bu tarayıcıda duruyor. Cihazlar arası eşitleme için README’deki Firebase adımlarını tamamla.') : '',
-    onStats ? statsView() : shelfView(),
-    h('footer', {},
-      state.user.name && h('span', {}, state.user.name),
-      state.items.length > 0 && h('button', { type: 'button', onclick: exportData }, 'Yedek indir'),
-      h('button', { type: 'button', onclick: importData }, 'Yedek yükle'),
-      store.signOut && h('button', { type: 'button', onclick: () => store.signOut().catch(fail) }, 'Çıkış yap')));
-
-  if (caret !== null) {
-    const s = app.querySelector('input[type=search]');
-    s?.focus();
-    s?.setSelectionRange(caret, caret);
   }
 }
 
 addEventListener('hashchange', navigate);
-let lastWidth = innerWidth;
-addEventListener('resize', () => {
-  if (innerWidth === lastWidth) return;
-  lastWidth = innerWidth;
-  if (route === 'istatistik') render();
-});
-addEventListener('scroll', hideTip, { passive: true });
 
 async function loadSongs(userId) {
   const mine = await accountCode(userId);

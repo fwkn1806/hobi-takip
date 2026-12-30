@@ -1,6 +1,6 @@
 # Hobi Takip
 
-Mangalarını, video oyunlarını ve müziklerini tek yerde topladığın kişisel bir site. Her kaydın durumunu, puanını ve notunu tutar; bitirdiklerinden istatistik çıkarır.
+Mangalarını, video oyunlarını ve müziklerini tek yerde topladığın kişisel bir site. Her kaydın durumunu, puanını ve notunu tutar.
 
 Site: https://fwkn1806.github.io/hobi-takip/
 
@@ -8,7 +8,7 @@ Site: https://fwkn1806.github.io/hobi-takip/
 
 | Klasör | İçinde ne var | Nerede çalışır |
 |---|---|---|
-| `frontend/` | Arayüz: raf, istatistik, kayıt formu | GitHub Pages |
+| `frontend/` | Arayüz: giriş, manga, video oyunu ve müzik sayfaları | GitHub Pages |
 | `backend/` | Firestore güvenlik kuralları, Firebase ayarları ve testleri | Firebase (giriş ve veritabanı) |
 | `backend/new-chapters/` | Yeni bölümleri bulan toplayıcı | GitHub Actions (üç saatte bir) |
 | `backend/games/` | Steam kitaplığını ve oyun kataloğunu alan toplayıcı | GitHub Actions (üç saatte bir) |
@@ -23,7 +23,7 @@ Her kapıda bir resim vardır (`home.js`, `home.css`). Resimler katmanlara ayrı
 - **Manga**: ay, dağlar, kılıcını bileyen usta, taşı tutan kol, kıvılcım ve atkı. Açılışta ay ustanın arkasından yükselir; el taşı kılıç boyunca iki kez iter, sonra kılıcın üstünden bir parıltı geçer.
 - **Video oyunu**: güneş, kart masasındaki oyuncu, atkı ve üç kart. Kartlardaki oyunlar masanın kenarındaki **Kartları seç** ile seçilir (`games-table.js`), yeri kaydın etiketinde `masa:0`, `masa:1`, `masa:2` diye durur. Seçilmeyen yere kendiliğinden gelir: ortaya oynadığın oyun, yanlara sonrakiler; oyun yoksa kart kapalı durur.
 - **Müzik**: avucunu açmış dinleyici ve atkısı. Avucunun üstünde küçük bir galaksi süzülür: ortadaki gezegen son eklenen şarkının kapağıdır, çevresinde ondan önceki dört şarkı döner, notalar yükselir.
-- **Hesap düğmesi**: sağ üstteki baş harf. Yedek indirme, yedek yükleme ve çıkış onun menüsündedir. Bütün kayıtların rafı (`#raf`) ve istatistik (`#istatistik`) girişte gösterilmez, adresle açılır.
+- **Hesap düğmesi**: sağ üstteki baş harf. Yedek indirme, yedek yükleme ve çıkış onun menüsündedir.
 - **Atkılar** (`flutter.js`): resim dikey dilimlere bölünüp dalgalandırılır. Cihazda "hareketi azalt" açıksa her şey durur.
 
 ## Manga sayfası
@@ -31,7 +31,7 @@ Her kapıda bir resim vardır (`home.js`, `home.css`). Resimler katmanlara ayrı
 - **Keşfet** (`manga-discover.js`): üstte kılıç kesiği paneller (telefonda 3, geniş ekranda 5). Panellere önce yeni bölümü çıkan takip ettiğin seriler, sonra bekleyen bölümü olanlar, yer kalırsa listende olmayan yeni bölümler girer (`manga-panels.js`). Altında yeni murim serileri, yeni bölümler ve haftanın yükselenleri durur. Yeni bölümler Türkçe ve orijinal olarak iki listedir. Türkçe liste çeviri sitelerine eklenen bölümleri gösterir (`data/new-chapters-tr.json`, son 7 gün); siteler yalnızca gün verdiği için saat yazmaz. Orijinal liste için toplayıcı, en popüler devam eden 1000 manhwa/manhua ve 400 manganın bölüm sayısına bakar; artanları `data/new-chapters.json` dosyasına yazar. Önceki sayıları yayındaki siteden okur, bu yüzden veritabanı ya da anahtar istemez. Bu liste son 14 günü tutar. Toplayıcının izlemediği ama senin okuduğun serilere tarayıcın bakar (`latest.js`, 12 saatte bir); artan bölüm yalnızca o cihazda, "listenden" notuyla görünür.
 - **Serilerim** (`manga-mine.js`): kendi listen; durum, çeşit, etiket ve ada göre süzülür. Elle eklenen seriler "Hepsinin kapağını getir" ile katalogdaki serilerine bağlanır (`cover-fill.js`): adı birebir tutan seri alınır, tutmazsa Türkçe adından denenir. Bulunamayan seri bir ay yeniden sorulmaz. Kayıt penceresi `manga-form.js`, bölüm sayacı `chapter-field.js` içindedir. Okuduğun bölüm serinin çıkan son bölümünü geçemez (`latest.js`): son bölüm, katalog ve Türkçe kaynaklardan ileride olandır. En çok 5 bölüm fazlası "yeni çıktı" denerek kaydedilir; katalog geride kalırsa sınır o seri için kapatılabilir (tercih yalnızca o cihazda saklanır). Kapaklar rafta kendi oranında durur, kırpılmaz. Ustalık bir seride okunan bölüme göredir (`MASTERY`): Çırak 1, Yetkin 30, Usta 100, Büyük usta 250, Efsane 500.
 - **Profil** (`manga-profile.js`): okunan her bölüm bir Qi'dir, rütbeler `RANKS` içindedir. Dağ manzarasının (`manga-peak.js`) telefon ve geniş ekran için iki ayrı görseli ve yolu vardır; rütbe yükseldikçe sis çekilir, ay parlar, evlerin ışığı yanar.
-- **Okuma takvimi** (`reading-log.js`): her yıl için `okuma-2026` gibi tek bir gizli kayıt tutulur, günlerin bölüm sayıları not alanında virgülle ayrılır. Bu kayıt rafta ve istatistikte görünmez, yedeğe girer. Takvime +1/−1 ve kayıt penceresinde en çok 50 bölümlük değişiklikler yazılır; yeni eklenen serinin eski bölümleri yazılmaz.
+- **Okuma takvimi** (`reading-log.js`): her yıl için `okuma-2026` gibi tek bir gizli kayıt tutulur, günlerin bölüm sayıları not alanında virgülle ayrılır. Bu kayıt listelerde görünmez, yedeğe girer. Takvime +1/−1 ve kayıt penceresinde en çok 50 bölümlük değişiklikler yazılır; yeni eklenen serinin eski bölümleri yazılmaz.
 - **Arşiv** (`#manga/arsiv`, eski `#manga/seriler` de açılır; `manga-catalog.js`): bütün katalog, tarayıcıdan doğrudan okunur (`catalog.js`), en popülerden başlar. Süzgeçteki etiketler ve Türkçeleri `manga-tags.js` içindedir.
 - **Görseller** (`frontend/src/art`): dağ, kütüphane ve fırça izleri sayfanın konsept görselinden hazırlandı. Büyük kapaklar ve başlıklar dışında hat yazısı kullanılmaz.
 - **Özetler** (`summaries.json`, katalog numarası → özet): murim etiketli bütün serilerin ve en popüler manhwa/manhuaların kısa Türkçe özetleri. Bu site için yazıldı; MangaBaka tanıtım metinlerinin kopyalanmasına ve toplu saklanmasına izin vermediği için onların çevirisi buraya konmaz. Özeti olmayan seride İngilizce tanıtım ve onu Google Çeviri'de açan bir bağlantı görünür.
@@ -109,7 +109,7 @@ Adımları sitede **Çalma listemi bağla** penceresinde yazar (`music-links.js`
 cd frontend
 npm install
 npm run dev     # bilgisayarında çalıştırır
-npm test        # kayıt ve istatistik hesapları
+npm test        # kayıt, puan ve sayfa hesapları
 ```
 
 Her push'tan sonra ve üç saatte bir GitHub Actions testleri çalıştırır, yeni bölümleri, oyunları ve müziği toplar, siteyi yayınlar.
