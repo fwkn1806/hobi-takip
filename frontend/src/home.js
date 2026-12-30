@@ -34,12 +34,13 @@ const art = (name) => files[`./art/kapi-${name}.webp`];
 const layer = (name, width = 1254) => h('img', { class: `layer layer-${name}`, src: art(name), srcset: `${art(`${name}-k`)} ${Math.round(width * .56)}w, ${art(name)} ${width}w`, sizes: '(max-aspect-ratio: 1/1) 75vw, 42vw', alt: '', decoding: 'async', draggable: 'false' });
 const small = matchMedia('(max-width: 700px)');
 
-/** Kılıç ustası: ay dağların arkasından yükselir, atkı rüzgârda dalgalanır. */
+/** Kılıcını bileyen usta: ay arkasından doğar, atkı dalgalanır, el taşı kılıç boyunca iter ve kıvılcım çakar. */
 function manga() {
-  const scarf = flutter(art(small.matches ? 'atki-k' : 'atki'), { pin: 'right', reach: .13, hold: .12 });
+  const scarf = flutter(art(small.matches ? 'atki-k' : 'atki'), { pin: 'right', reach: .075, hold: .2 });
   scarf.el.className = 'layer scarf-usta';
   return {
-    el: h('span', { class: 'scene scene-usta', 'aria-hidden': 'true' }, layer('ay', 544), layer('dag'), scarf.el, layer('usta')),
+    el: h('span', { class: 'scene scene-usta', 'aria-hidden': 'true' }, layer('ay', 626), layer('dag', 1072), scarf.el,
+      h('span', { class: 'smith' }, layer('usta'), h('span', { class: 'glint' }, h('i', {})), layer('kivilcim', 80), layer('kol', 375))),
     update: () => scarf.start(),
   };
 }
@@ -68,23 +69,31 @@ function gamer() {
   };
 }
 
-/** Aydaki dinleyici: ayın çevresinde son eklenen üç şarkının kapağı döner. */
+const NOTES = ['M9 17.5a3.4 2.7 -18 1 1-1.6-2.3V3.4l11-2.2v13.6a3.4 2.7 -18 1 1-1.6-2.3V5.8L9 7.4z', 'M11 18a4 3.1 -20 1 1-1.8-2.7V1.2h1.8c.3 3.2 4.9 4.300 4.900 8.300 0 1.500-.600 2.700-1.300 3.700.300-3.300-1.400-4.500-3.600-5.200z'];
+/** Avucunda küçük bir galaksi süzülen dinleyici: ortada son eklenen şarkı, çevresinde ondan öncekiler döner. */
 function listener() {
-  const scarf = flutter(art(small.matches ? 'atki-2-k' : 'atki-2'), { pin: 'left', reach: .15, hold: .16, beat: 3.1 });
+  const scarf = flutter(art(small.matches ? 'atki-2-k' : 'atki-2'), { pin: 'left', reach: .07, hold: .2, beat: 3.1 });
   scarf.el.className = 'layer scarf-dinleyen';
-  const satellites = [0, 1, 2].map((n) => h('span', { class: `satellite satellite-${n}` }, h('span', {})));
+  const planets = ['sun', 'moon moon-1', 'moon moon-2', 'moon moon-3', 'moon moon-4'].map((name) => h('span', { class: `planet ${name}` }, h('span', {}, h('i', {}))));
   const ring = (side) => {
     const el = h('span', { class: `ring ring-${side}` });
-    el.innerHTML = `<svg viewBox="0 0 100 24"><path d="M1 12A49 11 0 0 ${side === 'back' ? 1 : 0} 99 12"/></svg>`;
+    const arc = (x, rx, ry) => `<path d="M${x} 28A${rx} ${ry} 0 0 ${side === 'back' ? 1 : 0} ${100 - x} 28"/>`;
+    el.innerHTML = `<svg viewBox="0 0 100 56">${arc(1.5, 48.5, 24)}${arc(16, 34, 13)}</svg>`;
     return el;
   };
+  const notes = [0, 1, 0].map((shape, n) => {
+    const el = h('span', { class: `note note-${n}` });
+    el.innerHTML = `<svg viewBox="0 0 20 21"><path d="${NOTES[shape]}"/></svg>`;
+    return el;
+  });
   return {
     el: h('span', { class: 'scene scene-dinleyen', 'aria-hidden': 'true' },
-      ['a', 'b', 'c'].map((n) => h('i', { class: `star star-${n}` })), layer('kayan', 260),
-      h('span', { class: 'floating' }, ring('back'), scarf.el, layer('dinleyen'), ring('front'), satellites)),
+      ['a', 'b', 'c', 'd'].map((n) => h('i', { class: `star star-${n}` })),
+      h('span', { class: 'palm' }, h('span', { class: 'palm-sky' }, ring('back'), planets, ring('front')), notes),
+      h('span', { class: 'singer' }, scarf.el, layer('dinleyen'))),
     update(list) {
       scarf.start();
-      satellites.forEach((el, n) => {
+      planets.forEach((el, n) => {
         const video = list[n] && videoOf(list[n]);
         el.firstChild.style.backgroundImage = video ? `url("${coverUrl(video)}")` : '';
       });

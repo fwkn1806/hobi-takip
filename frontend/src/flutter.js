@@ -2,6 +2,8 @@
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const TAU = Math.PI * 2;
+// Bütün kumaşlar aynı karede çizilir; telefonda pili yormamak için daha seyrek.
+const BEAT = matchMedia('(pointer: coarse)').matches ? 50 : 33;
 
 /**
  * pin: kumaşın bağlı olduğu uç ('left' | 'right'). reach: serbest ucun salınımı, resim yüksekliğinin payı.
@@ -26,8 +28,9 @@ export function flutter(src, { pin, reach = .16, hold = .06, beat = 2.6 }) {
   };
   const step = (now) => {
     frame = canvas.isConnected && !calm.matches ? requestAnimationFrame(step) : 0;
-    if (now - last < 30 || document.hidden) return;
-    last = now;
+    const turn = Math.floor(now / BEAT);
+    if (turn === last || document.hidden) return;
+    last = turn;
     draw(now / 1000);
   };
   const start = () => {

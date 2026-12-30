@@ -20,9 +20,9 @@ Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Ka
 
 Her kapıda bir resim vardır (`home.js`, `home.css`). Resimler katmanlara ayrılmıştır (`frontend/src/art/kapi-*.webp`; `-k` ile bitenler telefonlar içindir):
 
-- **Manga**: ay, dağlar, kılıç ustası ve atkı. Açılışta ay dağların arkasından yükselir, fare gezindikçe katmanlar farklı kayar.
+- **Manga**: ay, dağlar, kılıcını bileyen usta, taşı tutan kol, kıvılcım ve atkı. Açılışta ay ustanın arkasından yükselir; el taşı kılıç boyunca iki kez iter, sonra kılıcın üstünden bir parıltı geçer.
 - **Video oyunu**: güneş, kart masasındaki oyuncu, atkı ve üç kart. Kartlardaki oyunlar masanın kenarındaki **Kartları seç** ile seçilir (`games-table.js`), yeri kaydın etiketinde `masa:0`, `masa:1`, `masa:2` diye durur. Seçilmeyen yere kendiliğinden gelir: ortaya oynadığın oyun, yanlara sonrakiler; oyun yoksa kart kapalı durur.
-- **Müzik**: aydaki dinleyici, atkı ve kayan yıldız. Ayın çevresinde son eklenen üç şarkının kapağı döner.
+- **Müzik**: avucunu açmış dinleyici ve atkısı. Avucunun üstünde küçük bir galaksi süzülür: ortadaki gezegen son eklenen şarkının kapağıdır, çevresinde ondan önceki dört şarkı döner, notalar yükselir.
 - **Atkılar** (`flutter.js`): resim dikey dilimlere bölünüp dalgalandırılır. Cihazda "hareketi azalt" açıksa her şey durur.
 
 ## Manga sayfası
