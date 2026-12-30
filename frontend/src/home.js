@@ -5,7 +5,7 @@ import '@fontsource-variable/sofia-sans-extra-condensed';
 import './home.css';
 import { h } from './dom.js';
 import { TYPES } from './model.js';
-import { doorScene, master } from './ink.js';
+import { flutter } from './flutter.js';
 import { BACK, picture } from './games-card.js';
 import { coverUrl, videoOf } from './music-model.js';
 
@@ -26,27 +26,20 @@ function featured(items, type) {
     (b.status === 'active') - (a.status === 'active') || b.updatedAt - a.updatedAt || b.createdAt - a.createdAt);
 }
 
-/* ---------- Dövüş kitapları ---------- */
-// Üst üste yatan dikişli ciltler: genişlik ve soldan boşluk (yığın genişliğinin yüzdesi).
-const MANUALS = [[66, 16], [78, 13], [72, 9], [88, 7], [94, 2]];
+/* ---------- Resimli kapılar ---------- */
+const files = import.meta.glob('./art/kapi-*.webp', { eager: true, query: '?url', import: 'default' });
+const art = (name) => files[`./art/kapi-${name}.webp`];
+/** Aynı tuvalden kesilmiş katman; küçük boyu telefonlar içindir. */
+const layer = (name, width = 1254) => h('img', { class: `layer layer-${name}`, src: art(name), srcset: `${art(`${name}-k`)} ${Math.round(width * .56)}w, ${art(name)} ${width}w`, sizes: '(max-aspect-ratio: 1/1) 75vw, 42vw', alt: '', decoding: 'async', draggable: 'false' });
+const small = matchMedia('(max-width: 700px)');
 
+/** Kılıç ustası: ay dağların arkasından yükselir, atkı rüzgârda dalgalanır. */
 function manga() {
-  const figure = h('span', { class: 'figure' });
-  figure.innerHTML = `<svg viewBox="-64 -132 146 138">${master('#0a1020', '#c93a44')}</svg>`;
-  const books = MANUALS.map(([w, x], n) => {
-    const title = h('span', { class: 'manual-title' });
-    const chapter = h('span', { class: 'manual-no' });
-    return { title, chapter, el: h('span', { class: `manual manual-${n}`, style: `width:${w}cqw;margin-left:${x}cqw` }, title, chapter) };
-  });
+  const scarf = flutter(art(small.matches ? 'atki-k' : 'atki'), { pin: 'right', reach: .13, hold: .12 });
+  scarf.el.className = 'layer scarf-usta';
   return {
-    el: h('span', { class: 'obj manuals', 'aria-hidden': 'true' }, figure, books.map((b) => b.el)),
-    update(list) {
-      books.forEach((b, n) => {
-        const item = list[n];
-        b.title.textContent = item?.title ?? '';
-        b.chapter.textContent = item?.status === 'active' && item.progress ? String(item.progress) : '';
-      });
-    },
+    el: h('span', { class: 'scene scene-usta', 'aria-hidden': 'true' }, layer('ay', 544), layer('dag'), scarf.el, layer('usta')),
+    update: () => scarf.start(),
   };
 }
 
@@ -70,31 +63,25 @@ function hand() {
   };
 }
 
-/* ---------- Galaksi ---------- */
-// Yıldızın çevresinde dönen altı gezegen: yörünge yarıçapı ve boy (nesne genişliğinin yüzdesi), başlangıç açısı, tur süresi (saniye).
-const PLANETS = [[31, 14, 200, 52], [42, 20, 62, 84], [42, 16, 262, 84], [54, 26, 128, 130], [54, 18, 226, 130], [54, 21, 338, 130]];
-const RAYS = Array.from({ length: 84 }, (_, i) => {
-  const a = (i / 84) * Math.PI * 2;
-  const wave = Math.abs(Math.sin(a * 3 + 0.6)) * 0.55 + Math.abs(Math.sin(i * 1.93)) * 0.45;
-  const at = (r) => `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
-  return `M${at(23)}L${at(25.5 + 14 * wave ** 1.6)}`;
-}).join('');
-
-/** Müzik sayfasının küçüğü: gezegenlerin yüzü son eklenen şarkıların kapaklarıdır. */
-function cosmos() {
-  const planets = PLANETS.map(([radius, size, angle, turn], n) => {
-    const face = h('span', { class: `world world-${n}` });
-    return { face, el: h('span', { class: 'orbit', style: `--r:${radius}cqw;--s:${size}cqw;--at:${angle}deg;--turn:${turn}s` }, h('span', { class: 'upright' }, face)) };
-  });
-  const sun = h('span', { class: 'sun' });
-  sun.innerHTML = `<svg viewBox="-45 -45 90 90"><defs><radialGradient id="sun-core" cx=".42" cy=".4" r=".62"><stop offset="0" stop-color="#fffaf0"/><stop offset=".5" stop-color="#ffdca6"/><stop offset="1" stop-color="#ff9150"/></radialGradient></defs><path d="${RAYS}"/><circle r="20"/></svg>`;
+/** Aydaki dinleyici: ayın çevresinde son eklenen üç şarkının kapağı döner. */
+function listener() {
+  const scarf = flutter(art(small.matches ? 'atki-2-k' : 'atki-2'), { pin: 'left', reach: .15, hold: .16, beat: 3.1 });
+  scarf.el.className = 'layer scarf-dinleyen';
+  const satellites = [0, 1, 2].map((n) => h('span', { class: `satellite satellite-${n}` }, h('span', {})));
+  const ring = (side) => {
+    const el = h('span', { class: `ring ring-${side}` });
+    el.innerHTML = `<svg viewBox="0 0 100 24"><path d="M1 12A49 11 0 0 ${side === 'back' ? 1 : 0} 99 12"/></svg>`;
+    return el;
+  };
   return {
-    el: h('span', { class: 'obj cosmos', 'aria-hidden': 'true' }, h('span', { class: 'plane' },
-      [31, 42, 54].map((r) => h('span', { class: 'lane', style: `--r:${r}cqw` })), sun, planets.map((p) => p.el))),
+    el: h('span', { class: 'scene scene-dinleyen', 'aria-hidden': 'true' },
+      ['a', 'b', 'c'].map((n) => h('i', { class: `star star-${n}` })), layer('kayan', 260),
+      h('span', { class: 'floating' }, ring('back'), scarf.el, layer('dinleyen'), ring('front'), satellites)),
     update(list) {
-      planets.forEach(({ face }, n) => {
+      scarf.start();
+      satellites.forEach((el, n) => {
         const video = list[n] && videoOf(list[n]);
-        face.style.backgroundImage = video ? `url("${coverUrl(video)}")` : '';
+        el.firstChild.style.backgroundImage = video ? `url("${coverUrl(video)}")` : '';
       });
     },
   };
@@ -126,13 +113,8 @@ async function wipeTo(door, go) {
 export function createHome({ signIn, go }) {
   // İki kelimelik ad iki satıra bölünür.
   const nameOf = (type) => TYPES[type].label.split(' ').map((w) => h('span', {}, w[0].toLocaleUpperCase('tr') + w.slice(1), ' '));
-  const backdrop = (type) => {
-    const el = h('span', { class: 'backdrop', 'aria-hidden': 'true' });
-    if (type === 'kitap') el.innerHTML = doorScene();
-    return el;
-  };
   let current = { user: undefined, items: null };
-  const objects = { kitap: manga(), oyun: hand(), muzik: cosmos() };
+  const objects = { kitap: manga(), oyun: hand(), muzik: listener() };
   const lines = {};
 
   const doors = Object.keys(TYPES).map((type) => {
@@ -146,9 +128,16 @@ export function createHome({ signIn, go }) {
         if (current.user === null && !(await signIn())) return;
         wipeTo(door, () => go(`#${TYPES[type].slug}`));
       },
+      // Fare gezindikçe yakın ve uzak katmanlar farklı kayar.
+      onpointermove(e) {
+        if (e.pointerType !== 'mouse' || calm.matches) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty('--px', ((e.clientX - r.left) / r.width * 2 - 1).toFixed(3));
+        e.currentTarget.style.setProperty('--py', ((e.clientY - r.top) / r.height * 2 - 1).toFixed(3));
+      },
+      onpointerleave(e) { e.currentTarget.style.setProperty('--px', 0); e.currentTarget.style.setProperty('--py', 0); },
     },
-    backdrop(type),
-    h('span', { class: 'stand', 'aria-hidden': 'true' }, objects[type].el),
+    type === 'oyun' ? [h('span', { class: 'backdrop', 'aria-hidden': 'true' }), h('span', { class: 'stand', 'aria-hidden': 'true' }, objects.oyun.el)] : objects[type].el,
     h('span', { class: 'door-text' }, h('span', { class: 'door-name' }, nameOf(type)), lines[type]));
   });
 

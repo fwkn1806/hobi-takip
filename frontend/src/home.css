@@ -1,10 +1,11 @@
 /* Giriş sayfası: aynı rafın üstünde duran üç ayrı dünya. */
-body.is-home { background: #22355f; }
+body.is-home { background: var(--night, #17263d); }
 .is-home #app { max-width: none; padding: 0; }
 
 .home {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --o: min(25vw, 42dvh);      /* nesne boyu */
+  --a: min(40vw, 68dvh);      /* resimlerin boyu */
   --name: min(8.8vw, 16dvh);
   --floor: 31%;               /* raf çizgisinin alttan yüksekliği */
   position: relative;
@@ -23,72 +24,51 @@ body.is-home { background: #22355f; }
 .doors { display: grid; grid-template-columns: repeat(3, 1fr); height: 100dvh; min-height: 340px; }
 .door { position: relative; overflow: hidden; color: var(--ink); background-color: var(--wall); text-decoration: none; }
 .door::after { content: ''; position: absolute; inset: auto 0 0; height: var(--floor); background: var(--ground); }
+/* Kayalığın devamı: üst kenarı düz değil, yırtık */
+.door-kitap::after { clip-path: polygon(0.0% 3.3%, 2.2% 4.2%, 4.3% 1.8%, 6.5% 3.4%, 8.7% 2.9%, 10.9% 4.7%, 13.0% 2.4%, 15.2% 2.1%, 17.4% 4.3%, 19.6% 5.5%, 21.7% 4.3%, 23.9% 4.2%, 26.1% 2.2%, 28.3% 4.2%, 30.4% 4.0%, 32.6% 1.9%, 34.8% 1.7%, 37.0% 2.5%, 39.1% 2.5%, 41.3% 1.8%, 43.5% 3.6%, 45.7% 3.7%, 47.8% 3.2%, 50.0% 7.0%, 52.2% 4.1%, 54.3% 2.9%, 56.5% 2.6%, 58.7% 8.2%, 60.9% 3.4%, 63.0% 6.0%, 65.2% 5.5%, 67.4% 6.5%, 69.6% 7.0%, 71.7% 5.9%, 73.9% 7.4%, 76.1% 9.2%, 78.3% 7.8%, 80.4% 9.6%, 82.6% 10.8%, 84.8% 13.7%, 87.0% 10.7%, 89.1% 12.2%, 91.3% 14.3%, 93.5% 14.3%, 95.7% 16.1%, 97.8% 16.5%, 100.0% 16.0%, 100% 100%, 0 100%); }
+/* Üç kapı da aynı kağıda basılmış gibi durur */
+.door::before { content: ''; position: absolute; z-index: 2; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .7' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 1.7 0 0 0 -.83'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23g)' opacity='.19'/%3E%3C/svg%3E"); }
 .door:focus-visible { outline: 4px solid var(--ink); outline-offset: -12px; border-radius: 20px; }
-.door-kitap { --wall: #22355f; --wall-2: #3b5285; --ground: #121c36; --shade: #080d1b; --ink: #f3e7c9; }
-.door-oyun { --wall: #f4652f; --wall-2: #ff8f45; --ground: #c43d12; --shade: #96290a; --ink: #fff3dc; }
-.door-muzik { --wall: #080912; --ink: #f5f3ee; }
+.door-kitap { --wall: #17263d; --ground: #233149; --ink: #f7e5cb; }
+.door-oyun { --wall: #f4652f; --wall-2: #ff8f45; --ground: #b5360f; --shade: #96290a; --ink: #fff3dc; }
+.door-muzik { --wall: #131d30; --ink: #f7e5cb; }
 
 /* Arkadaki tek büyük şekil */
 .backdrop { position: absolute; left: 50%; bottom: var(--floor); width: calc(var(--o) * 1.36); aspect-ratio: 1; transform: translateX(-50%); }
-.door-kitap .backdrop { left: 0; top: 0; width: 100%; aspect-ratio: auto; transform: none; }
-.door-kitap .backdrop svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* Ay, ustanın arkasında kalsın diye nesneyle birlikte ölçeklenir */
-.door-kitap .backdrop .moon { inset: auto auto calc(var(--o) * .33) 50%; width: calc(var(--o) * .88); height: auto; transform: translateX(-50%); }
 .door-oyun .backdrop { background: var(--wall-2); bottom: calc(var(--floor) - var(--o) * .2); border-radius: 50%; box-shadow: 0 0 0 calc(var(--o) * .035) var(--wall), 0 0 0 calc(var(--o) * .043) var(--wall-2); }
-.door-muzik .backdrop { inset: 0; width: auto; aspect-ratio: auto; transform: none;
-  background:
-    radial-gradient(1.5px 1.5px at 18% 12%, #fff, #fff0), radial-gradient(1.5px 1.5px at 72% 9%, #ffe3c4, #fff0), radial-gradient(2px 2px at 88% 26%, #fff, #fff0), radial-gradient(1.5px 1.5px at 9% 38%, #cfe9ff, #fff0),
-    radial-gradient(1.5px 1.5px at 44% 20%, #fffc, #fff0), radial-gradient(2px 2px at 30% 29%, #ffd7c0, #fff0), radial-gradient(1.5px 1.5px at 93% 52%, #fff, #fff0), radial-gradient(1.5px 1.5px at 6% 66%, #fffc, #fff0), radial-gradient(1.5px 1.5px at 59% 31%, #fff9, #fff0),
-    radial-gradient(60% 34% at 78% 14%, #7a2f4a8c, #7a2f4a00), radial-gradient(80% 42% at 12% 62%, #14564c99, #14564c00), radial-gradient(70% 38% at 92% 68%, #6b2c1a99, #6b2c1a00); }
-.door-muzik::after { height: 46%; background: linear-gradient(#05060a00, #05060ad9 62%); }
-
 /* Nesneler raf çizgisinin biraz önünde durur */
 .stand { position: absolute; z-index: 1; inset: 0 0 calc(var(--floor) - 3.5%); display: flex; align-items: flex-end; justify-content: center; }
 .obj { position: relative; display: block; container-type: inline-size; }
 .obj::after { content: ''; position: absolute; z-index: -1; left: 2%; right: -5%; bottom: -2.2%; height: 5%; border-radius: 50%; background: var(--shade); }
 
-.manuals { width: calc(var(--o) * .98); }
-/* Kapaklar arasında sayfa kenarı; adı fırçayla kenara yazılı */
-.manual { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 3cqw; height: 13cqw; padding: 0 5cqw 0 6cqw; border: solid var(--c); border-width: 1.7cqw 0; border-radius: .7cqw; color: #1b1d24;
-  background: repeating-linear-gradient(#ece1c8 0 .9cqw, #dccfb0 .9cqw 1.15cqw); box-shadow: inset 2.2cqw 0 0 var(--c); transition: transform .28s var(--ease-out); }
-.manual-title, .manual-no { font: 400 7cqw/1.2 'Protest Revolution', cursive; white-space: nowrap; }
-.manual-title { overflow: hidden; text-overflow: ellipsis; }
-.manual-no { flex: none; color: #b3262a; }
-.manual-0 { --c: #b3262a } .manual-1 { --c: #35569b } .manual-2 { --c: #a07633 } .manual-3 { --c: #4a7058 } .manual-4 { --c: #7d2529 }
-.figure { display: block; width: 50cqw; margin: 0 0 -1.6cqw 27cqw; position: relative; z-index: 1; }
-.figure svg { display: block; overflow: visible; }
-.sash, .hair { transform-origin: 5px -60px; animation: wind 3.4s ease-in-out infinite alternate; }
-.hair { transform-origin: 3px -98px; animation-duration: 2.7s; }
-@keyframes wind { from { transform: skewY(-5deg); } to { transform: skewY(6deg) scaleX(1.06); } }
+.door { --px: 0; --py: 0; }
+.scene { position: absolute; z-index: 1; display: block; width: var(--a); aspect-ratio: 1; pointer-events: none; }
+.layer { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; user-select: none; }
+.scene-usta { left: calc(var(--a) * -.135); bottom: calc(var(--floor) - var(--a) * .075); }
+.layer-ay { left: 52.63%; top: 1.59%; width: 43.38%; height: 43.38%; }
+.scarf-usta { left: 18.82%; top: 29.5%; width: 45.93%; height: 29.35%; }
+.scene-dinleyen { left: 50%; margin-left: calc(var(--a) * -.5); bottom: calc(var(--floor) - var(--a) * .055); }
+.floating { position: absolute; inset: 0; isolation: isolate; }
+.layer-kayan { left: 29.67%; top: 4.31%; width: 20.73%; height: 11%; }
+.scarf-dinleyen { left: 62.84%; top: 11.8%; width: 26.79%; height: 28.07%; }
+.layer-dinleyen { z-index: 1; }
+.star { position: absolute; width: 5.4%; aspect-ratio: 1; background: #f7e0bd; clip-path: polygon(50% 0, 54% 30%, 61% 39%, 70% 46%, 100% 50%, 70% 54%, 61% 61%, 54% 70%, 50% 100%, 46% 70%, 39% 61%, 30% 54%, 0 50%, 30% 46%, 39% 39%, 46% 30%); }
+.star-a { left: 23.6%; top: 9%; } .star-b { left: 37.4%; top: 16.6%; width: 3.2%; } .star-c { left: 25.6%; top: 21.8%; width: 4.2%; }
+/* Ayın yörüngesi: arka yarısı ayın arkasında kalır, uydular önden ve arkadan geçer */
+.ring { position: absolute; left: 12%; top: 63.5%; width: 72%; rotate: -9deg; } .ring svg { display: block; width: 100%; fill: none; stroke: #f7e0bd; stroke-width: .35; opacity: .55; }
+.ring-front { z-index: 2; }
+.satellite { position: absolute; z-index: 3; left: 48%; top: 72%; width: 11%; margin: -5.5%; aspect-ratio: 1; animation: sweep 15s cubic-bezier(.37, 0, .63, 1) infinite alternate, pass 30s step-end infinite; }
+.satellite span { display: block; width: 100%; height: 100%; border-radius: 50%; border: calc(var(--a) * .005) solid #f7e0bd; background: var(--c) center / auto 134%; filter: sepia(.22) saturate(.88); animation: dip 15s cubic-bezier(.37, 0, .63, 1) -7.5s infinite alternate; }
+/* Hareket kapalıyken uydular bu yerlerde durur */
+.satellite-0 { --c: #b9604f; translate: calc(var(--a) * -.19) calc(var(--a) * .1); } .satellite-1 { --c: #8297b7; translate: calc(var(--a) * .33) calc(var(--a) * -.03); width: 8%; margin: -4%; animation-delay: -10s; } .satellite-1 span { animation-delay: -17.5s; } .satellite-2 { --c: #d9b98b; translate: calc(var(--a) * -.35) calc(var(--a) * .05); width: 9%; margin: -4.5%; animation-delay: -20s; } .satellite-2 span { animation-delay: -27.5s; }
+@keyframes sweep { from { translate: calc(var(--a) * -.355) calc(var(--a) * .056); } to { translate: calc(var(--a) * .355) calc(var(--a) * -.056); } }
+@keyframes dip { from { translate: 0 calc(var(--a) * -.078); } to { translate: 0 calc(var(--a) * .078); } }
+@keyframes pass { 0% { z-index: 3; } 50% { z-index: 0; } 100% { z-index: 3; } }
 
 .hand { width: calc(var(--o) * .94); aspect-ratio: 1 / 1.06; }
 .hand-card { position: absolute; left: 50%; bottom: 0; width: 66cqw; margin-left: -33cqw; aspect-ratio: 2 / 3; padding: 2.4cqw; overflow: hidden; border-radius: 4cqw; background: #fff3dc; box-shadow: 0 .6cqw 0 #d9b98b, 0 3cqw 5cqw -1cqw rgb(60 16 4 / .5); transform-origin: 50% 100%; transition: transform .28s var(--ease-out); }
 .hand-card > * { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 2.2cqw; }
 .hand-left { transform: translateX(-13cqw) rotate(-11deg) scale(.93); } .hand-right { transform: translateX(13cqw) rotate(11deg) scale(.93); }
-
-/* Basık bir düzlemde dönen yörüngeler; gezegenler basıklığı geri açtığı için hep yuvarlak kalır */
-.cosmos { width: calc(var(--o) * 1.42); aspect-ratio: 1 / .84; flex: none; }
-.cosmos::after { content: none; }
-.plane { position: absolute; left: 50%; top: 50%; transform: rotate(-9deg) scaleY(.5); transition: transform .28s var(--ease-out); }
-.lane { position: absolute; left: calc(var(--r) * -1); top: calc(var(--r) * -1); width: calc(var(--r) * 2); aspect-ratio: 1; border-radius: 50%; border: .4cqw solid #ffffff38; }
-.orbit { position: absolute; left: 0; top: 0; rotate: var(--at); animation: orbit var(--turn) linear infinite; }
-.upright { position: absolute; left: 0; top: 0; translate: var(--r); rotate: calc(var(--at) * -1); animation: orbit var(--turn) linear infinite reverse; }
-.world, .sun { position: absolute; width: var(--s); aspect-ratio: 1; left: calc(var(--s) / -2); top: calc(var(--s) / -2); transform: scaleY(2) rotate(9deg); }
-.world { border-radius: 50%; background: var(--c) center / auto 134%; box-shadow: 0 0 4.4cqw -.2cqw var(--g); }
-.world::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 24%, #ffffff80, #fff0 24%), radial-gradient(circle at 40% 34%, #05060a00 44%, #05060ae0 100%); box-shadow: inset 0 0 1.1cqw var(--g); }
-.world-0 { --c: linear-gradient(160deg, #ffd9a0, #ff8a5c 40%, #b23a4e); --g: #ff9a6a; }
-.world-1 { --c: linear-gradient(170deg, #b9f4e2, #3fbf9f 45%, #14564c); --g: #5fe0bf; }
-.world-2 { --c: linear-gradient(150deg, #f3c1ff, #a05bd6 50%, #3f1f78); --g: #c58bff; }
-.world-3 { --c: linear-gradient(165deg, #f7e3b4 0 18%, #e2a45a 18% 34%, #f2cd8b 34% 52%, #c9793f 52% 68%, #e8b56f 68%); --g: #ffc986; }
-.world-4 { --c: linear-gradient(160deg, #ffc0d4, #e0507e 50%, #701f49); --g: #ff86ab; }
-.world-5 { --c: linear-gradient(160deg, #bcdcff, #4a86d8 48%, #1b2f73); --g: #7db4ff; }
-.world-3::before { content: ''; position: absolute; inset: 30% -40%; border-radius: 50%; border: 1.1cqw solid #ffe3b3cc; outline: .35cqw solid #ffe3b366; outline-offset: .5cqw; rotate: -14deg; z-index: 1; clip-path: polygon(-9% -30%, 22% -30%, 22% 50%, 78% 50%, 78% -30%, 109% -30%, 109% 130%, -9% 130%); }
-.sun { --s: 58cqw; }
-.sun::before { content: ''; position: absolute; inset: -34%; border-radius: 50%; background: radial-gradient(closest-side, #ff9a5cb0 18%, #ff6b4a4d 46%, #ff6b4a00); }
-.sun svg { position: relative; display: block; width: 100%; height: 100%; }
-.sun path { stroke: #fff0dc; stroke-width: .9; stroke-linecap: round; }
-.sun circle { fill: url(#sun-core); }
-@keyframes orbit { from { transform: rotateZ(0); } to { transform: rotateZ(1turn); } }
 
 .door-text { position: absolute; z-index: 2; inset: auto 0 0; height: calc(var(--floor) - 5%); padding: 0 clamp(20px, 2.6vw, 40px) clamp(10px, 3dvh, 32px); display: flex; flex-direction: column; justify-content: flex-end; }
 .door-name { display: block; font-size: calc(var(--name) * var(--fit, 1)); line-height: 1; transition: transform .28s var(--ease-out); transform-origin: left bottom; }
@@ -104,14 +84,26 @@ body.is-home { background: #22355f; }
 /* Üzerine gelince her nesne kendi hareketini yapar */
 @media (hover: hover) and (pointer: fine) {
   .home-side nav a:hover { text-decoration-color: currentColor; }
-  .door:hover .manual:nth-child(odd) { transform: translateX(3.5cqw); }
-  .door:hover .manual:nth-child(even) { transform: translateX(-3cqw); }
   .door:hover .hand-left { transform: translateX(-17cqw) rotate(-16deg) scale(.93); }
   .door:hover .hand-right { transform: translateX(17cqw) rotate(16deg) scale(.93); }
   .door:hover .hand-front { transform: translateY(-3cqw); }
-  .door:hover .plane { transform: rotate(-9deg) scaleY(.5) scale(1.05); }
 }
 .door:active .door-name { transform: scale(.98); }
+
+/* Resimli kapılarda hareket */
+@media (prefers-reduced-motion: no-preference) {
+  .layer { transition: translate .5s var(--ease-out); }
+  .layer-ay { translate: calc(var(--px) * -5px) calc(var(--py) * -3px); } .layer-dag { translate: calc(var(--px) * -2px) 0; } .scarf-usta, .layer-usta { translate: calc(var(--px) * 5px) calc(var(--py) * 2px); }
+  .floating { animation: float 8s ease-in-out infinite alternate; }
+  .star { animation: twinkle 4.6s ease-in-out infinite alternate; } .star-b { animation-delay: -1.7s; } .star-c { animation-delay: -3.4s; }
+  .layer-kayan { animation: fall 11s linear infinite; }
+  .home.intro .layer-ay { animation: moonrise 1.5s var(--ease-out) backwards; }
+  .home.intro .scene-dinleyen { animation: rise .8s var(--ease-out) .2s backwards; }
+}
+@keyframes float { from { translate: 0 -.7%; rotate: -.5deg; } to { translate: 0 1.1%; rotate: .6deg; } }
+@keyframes twinkle { from { opacity: 1; scale: 1; } to { opacity: .45; scale: .72; } }
+@keyframes fall { 0%, 52% { opacity: 1; translate: 0; } 58% { opacity: 0; translate: -26% 24%; } 88% { opacity: 0; translate: 70% -66%; } 96%, 100% { opacity: 1; translate: 0; } }
+@keyframes moonrise { from { opacity: 0; transform: translateY(62%); } }
 
 /* İlk açılışta nesneler sırayla rafa konur */
 .home.intro .obj { animation: settle .6s var(--ease-out) backwards; }
@@ -124,24 +116,32 @@ body.is-home { background: #22355f; }
 
 /* Dikey ekran: kapılar üst üste */
 @media (max-aspect-ratio: 1/1) {
-  .home { --o: min(40vw, 20dvh); --name: min(14.5vw, 9dvh); --floor: 20%; display: flex; flex-direction: column; }
-  .home-bar { position: static; padding: calc(10px + env(safe-area-inset-top)) 20px 10px; background: #22355f; }
+  .home { --a: min(74vw, 34dvh); --o: min(40vw, 20dvh); --name: min(14.5vw, 9dvh); --floor: 20%; display: flex; flex-direction: column; }
+  .home-bar { position: static; padding: calc(10px + env(safe-area-inset-top)) 20px 10px; background: #17263d; }
   .home-side { color: inherit; }
   .doors { flex: 1; height: auto; min-height: 0; grid-template: repeat(3, minmax(190px, 1fr)) / 1fr; }
   .backdrop { left: auto; right: calc(20px + var(--o) * .5); transform: translateX(50%); }
-  .door-kitap .backdrop { left: auto; right: calc(20px - var(--o) * .02); width: calc(var(--o) * 1.2); transform: none; mask: linear-gradient(90deg, transparent, #000 15% 85%, transparent); }
-  .door-kitap .backdrop .moon { width: calc(var(--o) * .8); }
+  .scene-usta { left: auto; right: calc(var(--a) * -.03); bottom: -13%; } .scene-dinleyen { --a: min(68vw, 31dvh); left: auto; margin: 0; right: calc(var(--a) * -.04); bottom: -4%; }
   .stand { right: 20px; left: auto; width: calc(var(--o) * 1.16); }
   .hand { width: calc(var(--o) * .88); }
-  .cosmos { width: calc(var(--o) * 1.1); }
   .door-muzik .door-name { --fit: 1.22; }
-  .door-text { height: auto; right: calc(var(--o) * 1.16 + 28px); padding: 0 0 clamp(12px, 2.2dvh, 22px) 20px; }
-  .door:last-child .door-text { padding-bottom: calc(clamp(12px, 2.2dvh, 22px) + env(safe-area-inset-bottom)); }
+  .door-oyun .door-text { color: #2b0f07; }      /* açık turuncunun üstünde krem yazı okunmaz */
+  /* Yazı üst köşede, gökyüzünün boş yerinde durur */
+  .door-text { inset: 0 auto auto 0; width: calc(100vw - var(--o) * 1.16 - 28px); height: auto; padding: clamp(10px, 1.8dvh, 22px) 0 0 20px; } .door-kitap .door-text { width: min(64vw, calc(100vw - var(--a) * .44 - 6px)); }
+  .door-kitap .door-line { display: block; white-space: nowrap; margin-top: 0; }
   .door-line { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
 }
 
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .home { --a: min(74vw, 30.5dvh); }
+}
+/* Basık pencere: iki satırlık başlık kartlara değmesin */
+@media (max-height: 700px) and (min-aspect-ratio: 1/1) {
+  .home { --o: min(25vw, 37dvh); }
+  .door-oyun .stand { bottom: calc(var(--floor) + 1.5%); }
+}
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  .home { --name: min(8.8vw, 13dvh); --o: min(25vw, 40dvh); }
+  .home { --name: min(8.8vw, 13dvh); --o: min(25vw, 40dvh); --a: min(40vw, 57dvh); }
   .home-bar { padding-block: 12px; }
   .door-line { margin-top: .3em; font-size: .9rem; }
 }

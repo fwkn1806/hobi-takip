@@ -16,6 +16,14 @@ Site: https://fwkn1806.github.io/hobi-takip/
 
 Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Kayıt alanları iki yerde tanımlıdır: `frontend/src/model.js` ve `backend/firestore.rules`. Yeni bir alan eklerken ikisini birlikte değiştir; backend testleri uyumlarını denetler. Veritabanındaki iç adlar `kitap` (manga), `oyun` (video oyunu) ve `muzik`; ekranda görünen adlar `model.js` içindeki `label` alanındadır.
 
+## Giriş sayfası
+
+Üç kapının ikisi resimlidir (`home.js`, `home.css`). Her resim aynı boyda katmanlara ayrılmıştır (`frontend/src/art/kapi-*.webp`; `-k` ile bitenler telefonlar içindir):
+
+- **Manga**: ay, dağlar, kılıç ustası ve atkı. Açılışta ay dağların arkasından yükselir, fare gezindikçe katmanlar farklı kayar.
+- **Müzik**: aydaki dinleyici, atkı ve kayan yıldız. Ayın çevresinde son eklenen üç şarkının kapağı döner.
+- **Atkılar** (`flutter.js`): resim dikey dilimlere bölünüp dalgalandırılır. Cihazda "hareketi azalt" açıksa her şey durur.
+
 ## Manga sayfası
 
 - **Keşfet** (`manga-discover.js`): üstte kılıç kesiği paneller (telefonda 3, geniş ekranda 5). Panellere önce yeni bölümü çıkan takip ettiğin seriler, sonra bekleyen bölümü olanlar, yer kalırsa listende olmayan yeni bölümler girer (`manga-panels.js`). Altında yeni murim serileri, yeni bölümler ve haftanın yükselenleri durur. Yeni bölümler Türkçe ve orijinal olarak iki listedir. Türkçe liste çeviri sitelerine eklenen bölümleri gösterir (`data/new-chapters-tr.json`, son 7 gün); siteler yalnızca gün verdiği için saat yazmaz. Orijinal liste için toplayıcı, en popüler devam eden 1000 manhwa/manhua ve 400 manganın bölüm sayısına bakar; artanları `data/new-chapters.json` dosyasına yazar. Önceki sayıları yayındaki siteden okur, bu yüzden veritabanı ya da anahtar istemez. Bu liste son 14 günü tutar. Toplayıcının izlemediği ama senin okuduğun serilere tarayıcın bakar (`latest.js`, 12 saatte bir); artan bölüm yalnızca o cihazda, "listenden" notuyla görünür.
