@@ -18,9 +18,10 @@ Frontend, Firebase ile yalnızca `frontend/src/store.js` üzerinden konuşur. Ka
 
 ## Giriş sayfası
 
-Üç kapının ikisi resimlidir (`home.js`, `home.css`). Her resim aynı boyda katmanlara ayrılmıştır (`frontend/src/art/kapi-*.webp`; `-k` ile bitenler telefonlar içindir):
+Her kapıda bir resim vardır (`home.js`, `home.css`). Resimler katmanlara ayrılmıştır (`frontend/src/art/kapi-*.webp`; `-k` ile bitenler telefonlar içindir):
 
 - **Manga**: ay, dağlar, kılıç ustası ve atkı. Açılışta ay dağların arkasından yükselir, fare gezindikçe katmanlar farklı kayar.
+- **Video oyunu**: güneş, kart masasındaki oyuncu, atkı ve üç kart. Ortadaki kart oynadığın oyunu, yanlar sonrakileri gösterir; oyun yoksa kart kapalı durur.
 - **Müzik**: aydaki dinleyici, atkı ve kayan yıldız. Ayın çevresinde son eklenen üç şarkının kapağı döner.
 - **Atkılar** (`flutter.js`): resim dikey dilimlere bölünüp dalgalandırılır. Cihazda "hareketi azalt" açıksa her şey durur.
 

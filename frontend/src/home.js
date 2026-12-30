@@ -43,21 +43,24 @@ function manga() {
   };
 }
 
-/* ---------- Oyun kartları ---------- */
-/** Rafa dayalı üç koleksiyon kartı: ortada oynadığın oyun, yanlarda sonrakiler. Kartı olmayanın sırtı görünür. */
-function hand() {
-  const slots = ['hand-left', 'hand-right', 'hand-front'].map((cls) => h('span', { class: `hand-card ${cls}` }));
+/** Kart masasındaki oyuncu: önündeki üç kartta ortada oynadığın oyun, yanlarda sonrakiler durur. Oyunu olmayan kart kapalıdır. */
+function gamer() {
+  const scarf = flutter(art(small.matches ? 'atki-3-k' : 'atki-3'), { pin: 'right', reach: .075, hold: .2, beat: 2.9 });
+  scarf.el.className = 'layer scarf-oyuncu';
+  const cards = [0, 1, 2].map((n) => h('span', { class: `table-card table-card-${n}`, style: `background-image:url("${art('kart')}")` }, h('span', {})));
   const shown = [];
   return {
-    el: h('span', { class: 'obj hand', 'aria-hidden': 'true' }, slots),
+    el: h('span', { class: 'scene scene-oyuncu', 'aria-hidden': 'true' }, layer('gunes', 686),
+      h('span', { class: 'gamer' }, scarf.el, layer('masa'), cards)),
     update(list) {
-      slots.forEach((slot, n) => {
-        const item = list[[1, 2, 0][n]];
+      scarf.start();
+      cards.forEach((card, n) => {
+        const item = list[[1, 0, 2][n]];
         const face = item ? `${item.cover}|${item.title}` : 'sirt';
         if (shown[n] === face) return;
         shown[n] = face;
-        if (item) slot.replaceChildren(picture(item));
-        else slot.innerHTML = BACK;
+        if (item) card.firstChild.replaceChildren(picture(item));
+        else card.firstChild.innerHTML = BACK;
       });
     },
   };
@@ -114,7 +117,7 @@ export function createHome({ signIn, go }) {
   // İki kelimelik ad iki satıra bölünür.
   const nameOf = (type) => TYPES[type].label.split(' ').map((w) => h('span', {}, w[0].toLocaleUpperCase('tr') + w.slice(1), ' '));
   let current = { user: undefined, items: null };
-  const objects = { kitap: manga(), oyun: hand(), muzik: listener() };
+  const objects = { kitap: manga(), oyun: gamer(), muzik: listener() };
   const lines = {};
 
   const doors = Object.keys(TYPES).map((type) => {
@@ -137,7 +140,7 @@ export function createHome({ signIn, go }) {
       },
       onpointerleave(e) { e.currentTarget.style.setProperty('--px', 0); e.currentTarget.style.setProperty('--py', 0); },
     },
-    type === 'oyun' ? [h('span', { class: 'backdrop', 'aria-hidden': 'true' }), h('span', { class: 'stand', 'aria-hidden': 'true' }, objects.oyun.el)] : objects[type].el,
+    objects[type].el,
     h('span', { class: 'door-text' }, h('span', { class: 'door-name' }, nameOf(type)), lines[type]));
   });
 
